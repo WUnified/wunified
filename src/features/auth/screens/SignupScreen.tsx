@@ -124,7 +124,7 @@ export default function SignupScreen({ onShowLogin }: SignupScreenProps) {
 
           <TextInput
             autoCapitalize="none"
-            autoComplete="password-new"
+            autoComplete="new-password"
             onChangeText={setPassword}
             placeholder="Password"
             placeholderTextColor={Colors.textDim}

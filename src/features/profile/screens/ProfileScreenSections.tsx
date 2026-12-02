@@ -203,6 +203,7 @@ export function ProfileDisplaySection({
         <View style={[styles.card, styles.headerCard]}>
           {getAvatarUrl(profile.avatar) ? (
             <Image
+              accessibilityRole="image"
               accessibilityLabel={`${profile.display_name}'s avatar`}
               source={{ uri: getAvatarUrl(profile.avatar) ?? undefined }}
               style={[styles.avatar, styles.avatarImage]}
