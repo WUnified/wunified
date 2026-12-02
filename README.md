@@ -1,149 +1,226 @@
-# wunified
+# WUnified
 
-WUnified is a campus marketplace for Wichita State University students that doubles as a
-social hub — buy and sell with other Shockers, follow a campus social feed, track events,
-and talk in community boards.  
-Built by Team Campus Core for Senior Design.
+[![CI](https://github.com/WUnified/wunified/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/WUnified/wunified/actions/workflows/ci.yml)
+[![Release](https://github.com/WUnified/wunified/actions/workflows/release.yml/badge.svg)](https://github.com/WUnified/wunified/actions/workflows/release.yml)
+[![Latest release](https://img.shields.io/github/v/release/WUnified/wunified?include_prereleases&label=release)](https://github.com/WUnified/wunified/releases/latest)
+![Expo SDK 58](https://img.shields.io/badge/Expo_SDK-58-000020?logo=expo)
+![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-Postgres_+_RLS-3FCF8E?logo=supabase&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-543_passing-brightgreen)
 
-## Tech Stack
-- Expo + React Native + TypeScript (strict)
-- Expo Router (file-based routing; bottom tabs for the signed-in area)
-- Supabase Auth — wired (login / signup / session gate)
-- Supabase PostgreSQL + RLS — first queries landing (`profiles`); most features, Storage,
-  and Edge Functions not wired yet
+**The campus marketplace and social hub for Wichita State students.** Buy and sell with
+other Shockers, post to the community board, find and RSVP to campus events, run your
+club, and message classmates, all in one app that only verified WSU students can join.
 
-## Core Features
-- **Campus Marketplace** — buy, sell, and trade with other WSU students
-- **Social Feed** — campus posts with a ranking model
-- **Community Boards** — topic-based chat boards for clubs, dorms, and interests
-- **Event Calendar** — campus events and organization happenings
-- More social features as the community grows
+Built by Team Campus Core for WSU Senior Design II (CS 598).
 
-## Out of Scope
-WUnified is **not** an academic tool. No class schedule, finances, timesheets, degree
-planning, or myWSU integration — those are deliberately out of scope. Keep new features
-on the marketplace + social side.
+| | |
+|---|---|
+| **Live app** | **https://TEAM-TO-ADD-DOMAIN** |
+| **Downloads** | [Latest release](https://github.com/WUnified/wunified/releases/latest): Docker image, Android APK, web build |
+| **Docs** | [Maintenance manual](docs/MAINTENANCE_MANUAL.md) · [Deployment runbook](docs/DEPLOYMENT.md) · [Validation report](docs/VALIDATION_REPORT.md) · [AI usage log](AI_USAGE_LOG.md) |
 
-## Architecture
-WUnified is a mobile-first React Native app built around two primary surfaces —
-**Marketplace** and **Social** — plus an event calendar and community boards. Navigation
-is file-based with Expo Router: `app/` holds thin route files and `_layout.tsx`
-navigators, and each route renders a screen from `src/features/<feature>/screens/`,
-composed from `src/components/` and styled with tokens in `src/constants/`. The root
-`app/_layout.tsx` mounts providers and a Supabase auth gate (`src/features/auth/`).
-Supabase Auth is wired, and profile reads/writes go through `src/lib/db/profiles.ts`;
-chat uses a placeholder adapter (`src/lib/db/chat.ts`, no tables yet), and marketplace,
-community, events, and Storage are not wired.
+---
 
-Full detail: [`knowledge/architecture.md`](knowledge/architecture.md).
+## Contents
 
-## Getting Started
+- [Features](#features)
+- [User guide](#user-guide)
+- [Get the app](#get-the-app)
+- [Build and run from source](#build-and-run-from-source)
+- [Testing and CI](#testing-and-ci)
+- [Architecture](#architecture)
+- [Contributing](#contributing)
+- [Team](#team)
 
-The whole local stack — Postgres (migrated + seeded), auth, a REST API, and the Expo
-web app — comes up with one command. You need **Docker** (Desktop or Engine + Compose
-v2); nothing else.
+## Features
+
+| Area | What you can do |
+|---|---|
+| **Marketplace** | Browse, search, sort, and filter listings by category (textbooks, housing, tickets, services, general); a "Recommended" ranking; post a listing with up to 5 photos and a suggested price; message the seller in one tap |
+| **Home** | The community board feed: posts with photos and comments, plus quick links |
+| **Community** | Campus events with date and location filters, RSVP and My Events, and event creation |
+| **Chat** | Direct, group, club, and marketplace conversations; photos; unread counts; inbox search; live updates |
+| **Profile** | Display name, username, avatar, and your WSU-verified badge |
+| **Trust** | Only `@wichita.edu` / `@shockers.wichita.edu` addresses can sign up, and posting requires a confirmed email. Every table is protected by row-level security. |
+
+Out of scope by design: academic tools (schedules, finances, degree planning, myWSU).
+
+## User guide
+
+1. **Create an account.** Open the app, tap **Create an account**, and sign up with your
+   WSU email. Confirm the email from your inbox; that marks your account WSU-verified,
+   which you need before you can post, sell, create events, or start chats.
+2. **Buy something.** On **Marketplace**, search or pick a category, open a listing, and
+   tap **Message seller** to start a conversation about that item.
+3. **Sell something.** On **Marketplace**, tap the **Create listing** button, add up to five photos, a
+   title, description, category, and price (WUnified suggests a price from similar
+   listings).
+4. **Post to the community.** On **Home**, tap **Create a post**, add a title, message,
+   and optional photos. Tap any post to read and add comments.
+5. **Find events.** On **Community**, browse **Discover**, filter by date or location,
+   tap **Going** to RSVP, and see your list under **My Events**. Tap **Create event** to
+   host one.
+6. **Chat.** On **Chat**, start a direct or group conversation, search your inbox, or
+   open your marketplace and club chats. Attach photos with the photo button.
+7. **Edit your profile.** On **Profile**, tap **Edit** to change your display name or
+   photo, or **Sign out**.
+
+**Showcase demo account:** `demo@example.test` / `wunified-test-password` (loaded by
+`supabase/seed.sql`; not available once the demo data is removed).
+
+## Get the app
+
+Every tagged release attaches its artifacts to the
+[GitHub release page](https://github.com/WUnified/wunified/releases/latest).
+
+### Web
+
+Open the live app URL above in any modern browser. Nothing to install.
+
+### Docker image (self-contained runnable artifact)
+
+The release image serves the production web build with nginx on port 8080, with
+liveness (`/healthz`) and readiness (`/readyz`) probes.
 
 ```bash
-git clone <repo-url>
+# From GitHub Container Registry
+docker run --rm -p 8080:8080 ghcr.io/wunified/wunified:v1.0.0-RELEASE
+
+# Or from the release download, no registry needed
+docker load < wunified-image-v1.0.0-RELEASE.tar.gz
+docker run --rm -p 8080:8080 ghcr.io/wunified/wunified:v1.0.0-RELEASE
+```
+
+Open http://localhost:8080. The release image talks to the production backend.
+
+**Fully offline, with its own backend:** from a clone of this repo, run the release image
+against a local database, auth server, and API, all in containers, with demo data:
+
+```bash
+cp .env.example .env
+docker compose --profile prod up --build app
+```
+
+Then open http://localhost:8080 and sign in as `demo@example.test` /
+`wunified-test-password`.
+
+### Android
+
+Download `wunified-v1.0.0-RELEASE.apk` from the release page onto an Android phone, open
+it, and allow installing from this source when prompted. (It's signed for sideloading,
+not the Play Store.)
+
+### iOS
+
+There is no App Store build. On an iPhone, use the live web app, or run the project in
+[Expo Go](https://expo.dev/go) from source (below).
+
+## Build and run from source
+
+**Requirements:** Node.js 20+, npm, and Docker (Desktop, or Engine with Compose v2).
+
+```bash
+git clone https://github.com/WUnified/wunified.git
 cd wunified
-cp .env.example .env      # local-only defaults, works unedited
+cp .env.example .env      # local-only defaults; works unedited
 docker compose up         # or: npm run dev:up
 ```
 
-Then open **http://localhost:8081**. Login / signup runs against the containerized
-GoTrue. The first `up` pulls Postgres, GoTrue, PostgREST, and nginx and builds the web
-image — **~3–6 minutes** depending on your connection; later starts take seconds.
+Open **http://localhost:8081**. The first run pulls Postgres, GoTrue, PostgREST, storage,
+and nginx and builds the web image (about 3 to 6 minutes); later starts take seconds.
 
 | Service | Where | Purpose |
 |---|---|---|
-| Expo web | http://localhost:8081 | The app (Metro + web bundle) |
-| API gateway | http://localhost:54321 | Supabase-style endpoint — `/auth/v1/*` → GoTrue, everything else → PostgREST |
-| Postgres | `postgresql://postgres:postgres@localhost:54322/postgres` | Database (migrations + seed applied on start) |
-| Studio | http://localhost:54323 | DB browser — opt-in: `docker compose --profile studio up` |
-
-Convenience wrappers (thin — plain `docker compose up` works on its own):
+| Expo web (hot reload) | http://localhost:8081 | The app in development |
+| Release image (`--profile prod`) | http://localhost:8080 | The production build |
+| API gateway | http://localhost:54321 | Supabase-style API: `/auth/v1/*`, `/rest/v1/*`, `/storage/v1/*` |
+| Postgres | `postgresql://postgres:postgres@localhost:54322/postgres` | Migrated and seeded on start |
+| Studio | http://localhost:54323 | DB browser: `docker compose --profile studio up` |
 
 ```bash
-npm run dev:up      # docker compose up
-npm run dev:down    # docker compose down
-npm run dev:reset   # docker compose down -v && docker compose up   (wipe + rebuild)
-npm run dev:logs    # docker compose logs -f
+npm run dev:down    # stop
+npm run dev:reset   # wipe the database and start fresh
+npm run dev:logs    # follow logs
 ```
 
-`docker compose down -v` fully resets the stack — the next `up` re-migrates and
-re-seeds from scratch.
+**On a phone or simulator:** `npm install`, then `npm start` (or `npm run ios` /
+`npm run android`) and scan the QR code with Expo Go. Point `.env` at a backend the device
+can reach; see [quickstart](knowledge/guides/quickstart.md).
 
-Contributors who have the **Supabase CLI** can still run `supabase start` instead;
-`supabase/config.toml` is unchanged and the compose stack is additive. See
-[`knowledge/local-dev.md`](knowledge/local-dev.md) for how the containers fit together.
-
-### Running on a device / simulator
-
-For Expo Go, the iOS Simulator, or an Android emulator (outside Docker), see
-[`knowledge/guides/quickstart.md`](knowledge/guides/quickstart.md) — `npm install`,
-then `npm start` (or `npm run ios` / `android` / `web`), pointed at the same local
-stack via `.env`.
-
-## Testing
+**Build the release artifacts yourself:**
 
 ```bash
-npm test                   # unit tests: fast, no Docker needed
-npm run test:integration   # API tests on a fresh throwaway stack (needs Docker running)
-npm run test:e2e           # browser journeys on the same stack (needs Docker running)
+# Static web build
+EXPO_PUBLIC_SUPABASE_URL=... EXPO_PUBLIC_SUPABASE_ANON_KEY=... \
+  npx expo export --platform web --output-dir dist/web
+
+# Release Docker image
+docker build -t wunified \
+  --build-arg EXPO_PUBLIC_SUPABASE_URL=https://<project>.supabase.co \
+  --build-arg EXPO_PUBLIC_SUPABASE_ANON_KEY=<anon key> .
+```
+
+Deploying to production (Supabase, web host, custom domain, Sentry, uptime monitoring,
+and the release tag) is covered step by step in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Testing and CI
+
+```bash
+npm test                   # unit tests, no Docker needed
+npm run test:integration   # API tests against a fresh throwaway stack (Docker)
+npm run test:e2e           # browser journeys against the same stack (Docker)
 npm run test:check         # every src/lib/db module has an integration suite
+npm run typecheck && npm run lint && npm run format:check
 ```
 
 | Layer | Tests | What's real |
 |---|---|---|
-| Unit | 326 | One function, hook, or component |
-| API integration | 157 | Repositories, auth, access rules, and SQL against a real database |
-| End-to-end | 18 | The web app in a real browser, against a real database |
+| Unit | 359 | One function, hook, or component |
+| API integration | 166 | Repositories, auth, access rules, and SQL against a real database |
+| End-to-end | 18 | The web app in a real browser against a real database |
 
-**Coverage (November 2026):** 77.6% of lines across the app, combining unit and API integration
-tests (`src/lib/db` alone: 90.6%). CI enforces a separate floor of 65% for unit coverage outside
-`src/lib/db`, which the integration suites cover instead. Browser journeys aren't measured, so
-screens and routes count for less here than they're really tested.
+Results for unit, integration, end-to-end, performance, security, and accessibility
+testing are in the [validation report](docs/VALIDATION_REPORT.md).
 
-See [`knowledge/testing-strategy.md`](knowledge/testing-strategy.md) for when each is
-required and how to write them.
+Every pull request and push to `main` runs [`ci.yml`](.github/workflows/ci.yml):
+`quality` (typecheck, lint, format, coverage), `api-integration`, `e2e`, `secret-scan`
+(TruffleHog), and `migration-smoke` (every migration applied twice from scratch). Version
+tags run [`release.yml`](.github/workflows/release.yml) and
+[`android-apk.yml`](.github/workflows/android-apk.yml) to build and attach the release
+artifacts.
 
-## CI
-Every pull request (and push to `main`) runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
-as these checks (`api-integration` and `e2e` are not yet required checks):
+## Architecture
 
-| Job | What it checks |
-|---|---|
-| `quality` | `npm run typecheck`, `lint`, `format:check`, `test:check`, `test:ci` (in that order); uploads the coverage report as the `coverage-report` build artifact. |
-| `api-integration` | `npm run test:integration`: starts a fresh throwaway Docker Compose stack (minus `web`), runs every `src/lib/db` repository test against real auth, RLS, and SQL functions, prints container logs on failure, and removes the stack. See [`knowledge/testing-strategy.md`](knowledge/testing-strategy.md). |
-| `e2e` | `npm run test:e2e`: the same throwaway stack, the app exported for web, and Playwright running the critical journeys in Chromium. Keeps a trace and screenshot for failures as the `playwright-report` artifact. |
-| `secret-scan` | [TruffleHog](https://github.com/trufflesecurity/trufflehog) scans the PR's commits (full history on `push` to `main`) and fails on any **verified** secret. |
-| `migration-smoke` | Applies every `supabase/migrations/*.sql` against a throwaway Postgres 15 service container, then re-applies them from a fresh database, to catch a migration that only works once or depends on hidden state. Uploads the full `psql` output as the `migration-smoke-log` artifact. |
+```
+Route (app/) → Screen → Feature hook → Feature api → Repository (src/lib/db) → Supabase → Postgres + RLS
+```
 
-See results on the PR's checks tab or under the repo's **Actions** tab. To read a
-`migration-smoke.log` artifact: each migration file logs a line as it's applied
-(`[migration-smoke] applying <file>`), followed by `forward apply (run 1): OK`, then
-the same again after a from-scratch reset (`run 2, fresh db`) — a real failure shows
-`ERROR:` from `psql` (run with `-v ON_ERROR_STOP=1`) partway through, naming the file
-and line that broke.
+- **Client:** Expo SDK 58, React Native 0.88, React 19, TypeScript strict, Expo Router.
+- **Backend:** Supabase Auth, PostgREST, Storage, and Realtime over PostgreSQL 15. No
+  custom server: row-level security and `security definer` SQL functions enforce the
+  rules.
+- **Data access:** one repository class per domain in `src/lib/db/`, the only code that
+  touches Supabase.
+- **Monitoring:** Sentry error reporting (when `EXPO_PUBLIC_SENTRY_DSN` is set), container
+  health probes, and an uptime monitor.
 
-All three checks (plus 1 required approval) must pass before a PR can merge into `main`.
+The [maintenance manual](docs/MAINTENANCE_MANUAL.md) has the full architecture, component
+structure, ERD, API specification, operations guide, and contributor guidelines. Topic
+notes live in [`knowledge/`](knowledge/README.md).
 
-## AI Framework (New Teammate Guide)
-Development is **AI-first**: AI drafts most changes and a human reviews every diff.
+## Contributing
 
-| Where | What |
-|---|---|
-| [`AGENTS.md`](AGENTS.md) | The canonical ruleset — conventions, security rules, code quality bar, the why-not-what comment rule, the AI change log rule. `.github/copilot-instructions.md` is a synced copy for GitHub Copilot. |
-| [`knowledge/`](knowledge/README.md) | Durable project knowledge for humans and AI — architecture, RLS/auth/error patterns, feature structure, and [`guides/`](knowledge/guides/) (quickstart, how-tos). |
-| [`ai/skills/`](ai/skills/) | Task runbooks: planner, implementer, test, reviewer, docs-knowledge, database-migration, incident-debugging. |
-| [`ai/AI_LOG.md`](ai/AI_LOG.md) | Log of major AI-made changes. |
-| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Git & GitHub workflow (branches, commits, PRs, reviews) and the PR checklist. |
-
-**New here?** Read [`AGENTS.md`](AGENTS.md), then run a change end-to-end following
-[`knowledge/guides/working-with-ai.md`](knowledge/guides/working-with-ai.md).
+Read [CONTRIBUTING.md](CONTRIBUTING.md) (branches, Conventional Commits, PR checklist) and
+[AGENTS.md](AGENTS.md) (coding rules). Development is AI-assisted with human review of
+every diff; AI use is recorded in [AI_USAGE_LOG.md](AI_USAGE_LOG.md), and agent runbooks
+are in [`ai/skills/`](ai/skills/).
 
 ## Team
-- Ronish Rasaily – Infrastructure & System Architecture Lead
-- Tammy Vu – Frontend & UX Lead
-- Keaton Stwalley – Backend & Integration Lead
-- Joanna Nguyen – Data & Algorithm Lead
+
+| Name | Role |
+|---|---|
+| Ronish Rasaily | Infrastructure & System Architecture Lead |
+| Tammy Vu | Frontend & UX Lead |
+| Keaton Stwalley | Backend & Integration Lead |
+| Joanna Nguyen | Data & Algorithm Lead |
