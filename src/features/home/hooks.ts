@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { createCommunityComment, createCommunityPost, loadCommunityPosts } from './api';
+import {
+  createCommunityComment,
+  createCommunityPost,
+  deleteCommunityComment,
+  deleteCommunityPost,
+  loadCommunityPosts,
+} from './api';
 import type {
   CommunityComment,
   CommunityPost,
@@ -185,6 +191,14 @@ export function useCreateCommunityComment() {
   return useCommunityMutation<CreateCommunityCommentInput, CommunityComment>(
     createCommunityComment,
   );
+}
+
+export function useDeleteCommunityPost() {
+  return useCommunityMutation<CommunityPost, void>(deleteCommunityPost);
+}
+
+export function useDeleteCommunityComment() {
+  return useCommunityMutation<string, void>(deleteCommunityComment);
 }
 
 export { useCommunityComments } from './comments.hooks';
