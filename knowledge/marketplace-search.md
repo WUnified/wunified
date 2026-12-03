@@ -103,3 +103,18 @@ where a word too far away to match was briefly scored as a two-typo match.
 2. Add a small synonym list for common campus items.
 3. Log searches that return zero results to find missing synonyms. This needs a new
    table, so coordinate on the schema first.
+
+## Price range filter
+
+The funnel icon opens **Sort and filter**, which has a min/max price range under the sort
+options. Logic is in `src/features/marketplace/priceFilter.ts` (pure, unit-tested); the inputs
+are `components/PriceRangeFilter.tsx`.
+
+- Either box may be blank, meaning no limit on that side, so "under $20" and "$100+" work.
+- Bounds are inclusive. A leading `$` and up to two decimals are accepted; anything else, or a
+  minimum above the maximum, keeps the sheet open with an error.
+- The filter runs on the client alongside the category filter, before search and ranking,
+  over the listings already loaded. An active range shows as a chip under the categories
+  (e.g. `$10–$30 ✕`); tapping it clears the filter.
+- `market_listings_price_idx` exists for when filtering moves server-side (needed before
+  PERF-05's 50,000-listing target, since the feed currently loads every active listing).

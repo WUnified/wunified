@@ -38,6 +38,21 @@ single-line tweaks, and doc-only changes are not logged.
 
 ---
 
+## 2026-12-03 — Marketplace price range filter (FUNC-06)
+
+**Prompt:** "Continue." Last of the agreed core gaps: Senior Design I's FUNC-06 requires filtering listings by price range as well as keyword and category.
+
+**Files changed:**
+- [src/features/marketplace/priceFilter.ts](../src/features/marketplace/priceFilter.ts#L1-L45) — L1–45: parse, match, and label a price range (pure)
+- [src/features/marketplace/priceFilter.test.ts](../src/features/marketplace/priceFilter.test.ts#L1-L62) — L1–62: unit tests for parsing, bounds, and labels
+- [src/features/marketplace/components/PriceRangeFilter.tsx](../src/features/marketplace/components/PriceRangeFilter.tsx#L1-L90) — L1–90: min/max inputs with Apply and Clear
+- [src/features/marketplace/screens/MarketplaceScreen.tsx](../src/features/marketplace/screens/MarketplaceScreen.tsx#L101-L105) — L101–105: price applied with the category filter; L244–256 active-range chip; L363–369 filter in the sort sheet
+- [src/features/marketplace/screens/MarketplaceScreen.test.tsx](../src/features/marketplace/screens/MarketplaceScreen.test.tsx) — filter, clear, and invalid-range screen tests
+
+**Summary:** Buyers can narrow the marketplace to a price range, with a visible chip to clear it. Checked on the web build against seeded data.
+
+---
+
 ## 2026-11-05 — Playwright journeys on every PR
 
 **Prompt:** "Add a Playwright suite covering the critical journeys, running on every PR, as the honeycomb's top layer. Keep changed files to a minimum."
