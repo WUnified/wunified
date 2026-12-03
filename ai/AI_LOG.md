@@ -38,6 +38,22 @@ single-line tweaks, and doc-only changes are not logged.
 
 ---
 
+## 2026-12-02 — Listing text limits and price index (FUNC-05, PERF-06)
+
+**Prompt:** "Continue with what I should work on next." Next core gap: enforce the Senior Design I listing limits (title 100, description 2,000 characters) and add the missing price index.
+
+**Files changed:**
+- [supabase/migrations/20261202000100_listing_text_limits.sql](../supabase/migrations/20261202000100_listing_text_limits.sql#L1-L8) — L1–8: check constraints on title and description length
+- [supabase/migrations/20261202000200_listing_price_index.sql](../supabase/migrations/20261202000200_listing_price_index.sql#L1-L4) — L1–4: `market_listings_price_idx`
+- [src/lib/db/listings.ts](../src/lib/db/listings.ts#L207-L218) — L207–218: repository rejects over-limit text with a clear VALIDATION message
+- [src/lib/db/listings.int.test.ts](../src/lib/db/listings.int.test.ts#L169-L204) — L169–204: integration tests for repository, database constraint, and exact-limit cases
+- [src/features/marketplace/listingForm.ts](../src/features/marketplace/listingForm.ts#L13-L50) — L13–50: limit constants and form validation messages
+- [src/features/marketplace/components/CreateListingForm.tsx](../src/features/marketplace/components/CreateListingForm.tsx#L99-L112) — L99–112: input `maxLength` from the shared constants
+
+**Summary:** Listing text limits are now enforced in the form, the repository, and the database, and price-range queries can use an index.
+
+---
+
 ## 2026-11-05 — Playwright journeys on every PR
 
 **Prompt:** "Add a Playwright suite covering the critical journeys, running on every PR, as the honeycomb's top layer. Keep changed files to a minimum."
