@@ -24,9 +24,12 @@ import { CommunityEventCard } from '../components/CommunityEventCard';
 import { CommunityEventFiltersModal } from '../components/CommunityEventFiltersModal';
 import { CommunityEventsCalendar } from '../components/CommunityEventsCalendar';
 import { CreateCommunityEventForm } from '../components/CreateCommunityEventForm';
+import { useOrganizerEventActions } from '../eventEdits.hooks';
 import { DEFAULT_EVENT_FILTERS, filterCommunityEvents } from '../eventFilters';
 import type { CommunityEventFilters } from '../eventFilters';
+import { toEventFormValues } from '../eventForm';
 import { useCommunityEvents, useCreateCommunityEvent } from '../events.hooks';
+import type { CommunityEvent } from '../events.types';
 
 type EventTab = 'discover' | 'my-events';
 
@@ -37,8 +40,10 @@ const TABS: { id: EventTab; label: string }[] = [
 
 export function CommunityScreen() {
   const { session } = useSession();
+  const currentUserId = session?.user.id ?? null;
   const { events, loading, loaded, error, reload, updateRsvp, savingEventIds, rsvpError } =
-    useCommunityEvents(session?.user.id ?? null);
+    useCommunityEvents(currentUserId);
+  const organizer = useOrganizerEventActions(reload);
   const {
     saving: isCreatingEvent,
     error: createEventError,
@@ -88,6 +93,13 @@ export function CommunityScreen() {
       Alert.alert('Event created', 'Your event has been added to Discover.');
     }
     return wasCreated;
+  }
+
+  function confirmDeleteEvent(event: CommunityEvent) {
+    Alert.alert('Delete event?', `"${event.title}" and everyone's RSVPs will be removed.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => void organizer.deleteEvent(event.id) },
+    ]);
   }
 
   return (
@@ -177,9 +189,9 @@ export function CommunityScreen() {
           </View>
 
           <View style={styles.eventsList}>
-            {rsvpError ? (
+            {rsvpError || (organizer.error && !organizer.editingEvent) ? (
               <Text accessibilityRole="alert" style={styles.errorText}>
-                {rsvpError}
+                {rsvpError ?? organizer.error}
               </Text>
             ) : null}
             {error ? (
@@ -202,6 +214,15 @@ export function CommunityScreen() {
                   isSavingRsvp={savingEventIds.includes(event.id)}
                   key={event.id}
                   onRsvpPress={() => updateRsvp(event.id, event.rsvpStatus === null)}
+                  organizerActions={
+                    currentUserId !== null && event.createdBy === currentUserId
+                      ? {
+                          busy: organizer.deletingEventId === event.id,
+                          onEdit: () => organizer.startEditing(event),
+                          onDelete: () => confirmDeleteEvent(event),
+                        }
+                      : undefined
+                  }
                 />
               ))
             ) : activeTab === 'my-events' && !normalizedQuery ? (
@@ -256,6 +277,27 @@ export function CommunityScreen() {
                 onCancel={closeCreateEventForm}
                 onSubmit={handleCreateEvent}
                 saving={isCreatingEvent}
+              />
+            ) : null}
+          </SafeAreaView>
+        </View>
+      </Modal>
+      <Modal
+        animationType="slide"
+        onRequestClose={organizer.stopEditing}
+        transparent
+        visible={organizer.editingEvent !== null}
+      >
+        <View style={styles.createModalBackdrop}>
+          <SafeAreaView edges={['top', 'bottom']} style={styles.createModalSheet}>
+            {organizer.editingEvent ? (
+              <CreateCommunityEventForm
+                error={organizer.error}
+                initialValues={toEventFormValues(organizer.editingEvent)}
+                mode="edit"
+                onCancel={organizer.stopEditing}
+                onSubmit={organizer.saveEdit}
+                saving={organizer.saving}
               />
             ) : null}
           </SafeAreaView>

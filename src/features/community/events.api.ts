@@ -46,3 +46,24 @@ export async function createCommunityEvent(input: CreateEventInput): Promise<Eve
     throw new Error(`Failed to create event: ${message}`, { cause: error });
   }
 }
+
+export async function updateCommunityEvent(
+  eventId: string,
+  input: CreateEventInput,
+): Promise<EventDto> {
+  try {
+    return await eventsRepository.updateEvent(eventId, input);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to update the event.';
+    throw new Error(`Failed to update event: ${message}`, { cause: error });
+  }
+}
+
+export async function deleteCommunityEvent(eventId: string): Promise<void> {
+  try {
+    await eventsRepository.deleteEvent(eventId);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to delete the event.';
+    throw new Error(`Failed to delete event: ${message}`, { cause: error });
+  }
+}
