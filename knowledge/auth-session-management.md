@@ -207,6 +207,35 @@ export async function logout(): Promise<void> {
 }
 ```
 
+## Account Deletion (ETH-06)
+
+Profile → **Delete account** opens an in-screen confirmation (not `Alert.alert`, whose
+buttons do nothing on web). Confirming runs `deleteAccount()` in
+`src/features/profile/api.ts`:
+
+1. `deleteCurrentAccount()` (`src/lib/db/account.ts`) reads the user's file paths
+   (avatar, listing/post images, chat media) from their rows, then calls the
+   `delete_my_account()` RPC.
+2. The RPC (`supabase/migrations/20261203000100_delete_own_account.sql`) is
+   `SECURITY DEFINER` and only ever deletes `auth.uid()`. Deleting the auth user
+   cascades through `profiles` to listings, posts, comments, events, RSVPs and chats.
+   Before that it clears what would abort the cascade:
+   - marketplace chats about the user's listings (`chats.listing_id` is `RESTRICT`);
+   - club chats the user owns with no other active club member to take them over;
+   - the user's club memberships, deleted directly so the existing club triggers hand
+     off club chats and delete clubs left without an owner.
+3. Files are removed after the database delete (best-effort), while the access token
+   still authorizes storage. A failed delete leaves files and account untouched.
+4. `signOut({ scope: 'local' })`: the server session died with the user, so a global
+   sign-out would fail.
+
+`clubs.created_by` is now nullable with `ON DELETE SET NULL`: a club that still has
+other owners survives its founder's deletion with no creator. The creator still cannot
+be reassigned or cleared by hand (`prevent_club_creator_change`).
+
+Known limits: group chats the user created are deleted for every member (they cascade
+from `chats.created_by`). There is no grace period or undo.
+
 ## Testing Auth Flows
 
 See [`testing-strategy.md`](testing-strategy.md) for the full rules. Auth behaviour is

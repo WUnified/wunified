@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
-import { changeAvatar, loadCurrentProfile, saveProfile } from './api';
-import { useAvatarUpload, useCurrentProfile, useProfileMutation } from './hooks';
+import { changeAvatar, deleteAccount, loadCurrentProfile, saveProfile } from './api';
+import { useAvatarUpload, useCurrentProfile, useDeleteAccount, useProfileMutation } from './hooks';
 import type { ProfileRecord } from './types';
 
 jest.mock('./api', () => ({
   changeAvatar: jest.fn(),
+  deleteAccount: jest.fn(),
   loadCurrentProfile: jest.fn(),
   saveProfile: jest.fn(),
 }));
@@ -14,6 +15,7 @@ jest.mock('./api', () => ({
 const load = jest.mocked(loadCurrentProfile);
 const save = jest.mocked(saveProfile);
 const change = jest.mocked(changeAvatar);
+const remove = jest.mocked(deleteAccount);
 
 const profile: ProfileRecord = {
   user_id: 'user-1',
@@ -125,5 +127,33 @@ describe('useAvatarUpload', () => {
 
     expect(updated).toBeNull();
     expect(result.current).toMatchObject({ uploading: false, error: 'too large' });
+  });
+});
+
+describe('useDeleteAccount', () => {
+  it('reports success and clears the busy flag', async () => {
+    remove.mockResolvedValue(undefined);
+    const { result } = renderHook(() => useDeleteAccount());
+
+    let deleted = false;
+    await act(async () => {
+      deleted = await result.current.confirmDelete();
+    });
+
+    expect(deleted).toBe(true);
+    expect(result.current).toMatchObject({ deleting: false, error: null });
+  });
+
+  it('keeps the error so the screen can show it', async () => {
+    remove.mockRejectedValue(new Error('Failed to delete account: offline'));
+    const { result } = renderHook(() => useDeleteAccount());
+
+    let deleted = true;
+    await act(async () => {
+      deleted = await result.current.confirmDelete();
+    });
+
+    expect(deleted).toBe(false);
+    expect(result.current.error).toBe('Failed to delete account: offline');
   });
 });
