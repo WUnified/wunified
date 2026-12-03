@@ -207,6 +207,27 @@ export async function logout(): Promise<void> {
 }
 ```
 
+## Where the Session Is Stored (SYS-07)
+
+`src/lib/supabase.ts` passes `getSessionStorage()` (`src/lib/sessionStorage.ts`) to the
+Supabase client:
+
+- **iOS and Android:** the session (access and refresh tokens) lives in the Keychain
+  (iOS) or Keystore-backed storage (Android) through `expo-secure-store`, not in
+  AsyncStorage, which is a plain-text file.
+- **Web:** unchanged (browser storage). SecureStore doesn't run on web, and a web page has
+  no secure enclave to use.
+- A session is bigger than SecureStore's 2048-byte guidance, so it is split into
+  1,800-character chunks (`<key>.0`, `<key>.1`, …) with the count in `<key>.chunks`,
+  written last. A missing chunk reads as signed out rather than a truncated session.
+- `keychainAccessible: AFTER_FIRST_UNLOCK`, so the background token refresh still works
+  while the phone is locked.
+- **Upgrade path:** if nothing is in SecureStore, `getItem` checks AsyncStorage, moves the
+  session into SecureStore, and deletes the plain-text copy. Students stay signed in.
+  Verified on the iOS simulator on 2026-12-03.
+- `expo-secure-store` is in Expo Go. A development or production build needs a rebuild,
+  because the package adds a config plugin in `app.json`.
+
 ## Testing Auth Flows
 
 See [`testing-strategy.md`](testing-strategy.md) for the full rules. Auth behaviour is

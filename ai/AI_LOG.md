@@ -38,6 +38,19 @@ single-line tweaks, and doc-only changes are not logged.
 
 ---
 
+## 2026-12-03 — Session tokens in secure storage (SYS-07)
+
+**Prompt:** "lets do 1 and 2" (2 = move the session token from AsyncStorage to expo-secure-store)
+
+**Files changed:**
+- [../src/lib/sessionStorage.ts](../src/lib/sessionStorage.ts) — chunked SecureStore adapter, one-time move out of AsyncStorage, web fallback
+- [../src/lib/supabase.ts](../src/lib/supabase.ts) — Supabase client uses `getSessionStorage()`
+- [../package.json](../package.json), [../package-lock.json](../package-lock.json), [../app.json](../app.json) — adds `expo-secure-store` (~58.0.3, official Expo package) and its config plugin
+- [../src/lib/sessionStorage.test.ts](../src/lib/sessionStorage.test.ts) — chunking, shrink, sign-out, interrupted write, migration, platform choice; docs: [../knowledge/auth-session-management.md](../knowledge/auth-session-management.md)
+
+**Summary:** On phones the login session now lives in the Keychain/Keystore instead of a
+plain-text file; existing sessions move over on first launch without signing anyone out.
+
 ## 2026-11-05 — Playwright journeys on every PR
 
 **Prompt:** "Add a Playwright suite covering the critical journeys, running on every PR, as the honeycomb's top layer. Keep changed files to a minimum."
