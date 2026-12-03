@@ -511,6 +511,8 @@ export type Database = {
           updated_at: string
           user_id: string
           username: string
+          terms_accepted_at: string | null
+          terms_version: string | null
           wsu_verified: boolean
         }
         Insert: {
@@ -520,6 +522,8 @@ export type Database = {
           updated_at?: string
           user_id: string
           username: string
+          terms_accepted_at?: string | null
+          terms_version?: string | null
           wsu_verified?: boolean
         }
         Update: {
@@ -529,6 +533,8 @@ export type Database = {
           updated_at?: string
           user_id?: string
           username?: string
+          terms_accepted_at?: string | null
+          terms_version?: string | null
           wsu_verified?: boolean
         }
         Relationships: []

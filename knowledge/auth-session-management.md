@@ -207,6 +207,25 @@ export async function logout(): Promise<void> {
 }
 ```
 
+## Sign-up Consent (ETH-03/04)
+
+Sign-up shows a short summary of what WUnified stores, then an unticked checkbox: "I agree
+to the Terms of Use and Privacy Policy". The account can't be created until it's ticked.
+
+- The text lives in `src/features/legal/content.ts`, so the sign-up summary and the full
+  documents (`/terms`, `/privacy`, public routes outside the auth groups) can't drift.
+  It was written by the team and was not reviewed by a lawyer or by WSU.
+- The screen sends `terms_version` in the sign-up metadata. The profile-creation trigger
+  (`20261203000200_record_terms_acceptance.sql`) stores it in
+  `profiles.terms_version`, with `terms_accepted_at` taken from the database clock.
+- Students can't change either column afterward, because the profiles grants only allow
+  `username`, `display_name`, and `avatar`.
+- **Changing the terms:** bump `TERMS_VERSION`. Accounts created before this feature (and
+  seed accounts) have nulls. Nothing yet asks existing users to accept a new version; that
+  would be a follow-up (a gate after sign-in when `terms_version` is old or null).
+- The database doesn't *reject* a sign-up without a version, because seed data and
+  integration tests create users directly. The checkbox is the enforcement.
+
 ## Testing Auth Flows
 
 See [`testing-strategy.md`](testing-strategy.md) for the full rules. Auth behaviour is
