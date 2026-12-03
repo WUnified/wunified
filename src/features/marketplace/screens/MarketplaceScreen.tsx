@@ -2,7 +2,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   Pressable,
   RefreshControl,
@@ -130,10 +129,6 @@ export function MarketplaceScreen() {
     }
   };
 
-  const openBasketNotice = () => {
-    Alert.alert('Shopping basket', 'Your basket is empty.');
-  };
-
   const handleCreateListing = async (
     input: CreateMarketplaceListingInput,
     onImageUploadProgress?: (progress: ImageUploadProgress) => void,
@@ -192,8 +187,8 @@ export function MarketplaceScreen() {
           </View>
 
           <IconButton
-            accessibilityLabel="Shopping basket"
-            onPress={openBasketNotice}
+            accessibilityLabel="My listings"
+            onPress={() => router.push('/listings/mine')}
             iconSource={
               require('../../../../assets/shopping-basket-icon.png') as ImageSourcePropType
             }

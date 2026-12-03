@@ -98,6 +98,41 @@ describe('ListingsRepository against the local stack', () => {
     });
   });
 
+  describe('listMine', () => {
+    it("returns only the signed-in seller's listings, newest first", async () => {
+      const repository = new ListingsRepository(maya);
+      const older = await repository.create(buildListingInput());
+      const newer = await repository.create(buildListingInput());
+      const othersListing = await new ListingsRepository(jordan).create(buildListingInput());
+
+      const mine = await repository.listMine();
+      const ids = mine.map((listing) => listing.id);
+
+      expect(mine.every((listing) => listing.sellerId === SEED.users.maya.id)).toBe(true);
+      expect(ids).not.toContain(othersListing.id);
+      expect(ids.indexOf(newer.id)).toBeLessThan(ids.indexOf(older.id));
+    });
+
+    it('keeps sold listings but leaves out archived ones', async () => {
+      const repository = new ListingsRepository(maya);
+      const sold = await repository.create(buildListingInput());
+      const archived = await repository.create(buildListingInput());
+      await repository.updateStatus(sold.id, 'sold');
+      await repository.updateStatus(archived.id, 'archived');
+
+      const ids = (await repository.listMine()).map((listing) => listing.id);
+
+      expect(ids).toContain(sold.id);
+      expect(ids).not.toContain(archived.id);
+    });
+
+    it('rejects a signed-out user', async () => {
+      await expect(new ListingsRepository(createAnonClient()).listMine()).rejects.toMatchObject({
+        code: 'UNAUTHENTICATED',
+      });
+    });
+  });
+
   describe('updateStatus', () => {
     it('lets a seller mark their listing sold, which removes it from browsing', async () => {
       const repository = new ListingsRepository(maya);

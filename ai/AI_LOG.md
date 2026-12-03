@@ -38,6 +38,24 @@ single-line tweaks, and doc-only changes are not logged.
 
 ---
 
+## 2026-12-02 — My listings screen (FUNC-14)
+
+**Prompt:** "We need to start working on getting this app finished… we have to turn it in tomorrow at midnight." Chose the core feature gaps, starting with the My Listings screen so sellers can mark items sold or remove them.
+
+**Files changed:**
+- [src/lib/db/listings.ts](../src/lib/db/listings.ts#L164-L207) — L164–207: `listMine()` loads the seller's own non-archived listings
+- [src/lib/db/listings.int.test.ts](../src/lib/db/listings.int.test.ts#L101-L135) — L101–135: integration tests for ownership, ordering, archived exclusion, signed-out
+- [src/features/marketplace/api.ts](../src/features/marketplace/api.ts#L51-L60) — L51–60: `loadMyListings()`
+- [src/features/marketplace/myListings.hooks.ts](../src/features/marketplace/myListings.hooks.ts#L1-L74) — L1–74: `useMyListings` (load, retry, sold/remove applied in place)
+- [src/features/marketplace/screens/MyListingsScreen.tsx](../src/features/marketplace/screens/MyListingsScreen.tsx#L1-L110) — L1–110: screen with confirm-before-remove, error, and empty states
+- [src/features/marketplace/components/MyListingRow.tsx](../src/features/marketplace/components/MyListingRow.tsx#L1-L154) — L1–154: listing row with status badge and actions
+- [app/listings/_layout.tsx](../app/listings/_layout.tsx#L1-L14), [app/listings/mine.tsx](../app/listings/mine.tsx#L1-L3) — signed-in guard and route
+- [src/features/marketplace/screens/MarketplaceScreen.tsx](../src/features/marketplace/screens/MarketplaceScreen.tsx#L188-L191) — L188–191: basket placeholder now opens My listings
+
+**Summary:** Sellers can now close out listings from the app, using the status API that previously had no UI. Covered by screen, API, and integration tests.
+
+---
+
 ## 2026-11-05 — Playwright journeys on every PR
 
 **Prompt:** "Add a Playwright suite covering the critical journeys, running on every PR, as the honeycomb's top layer. Keep changed files to a minimum."
