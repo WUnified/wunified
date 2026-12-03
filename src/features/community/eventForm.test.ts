@@ -20,7 +20,7 @@ describe('event form validation', () => {
       title: 'Enter an event title.',
       description: 'Enter an event description.',
       location: 'Enter an event location.',
-      startDate: 'Enter a valid start date and time.',
+      startDate: 'Pick a start date.',
     });
   });
 
@@ -35,10 +35,10 @@ describe('event form validation', () => {
 
   it('rejects invalid calendar dates, incomplete optional end times, and reversed ranges', () => {
     expect(validateEventForm({ ...validValues, startDate: '2099-02-30' }).startDate).toBe(
-      'Enter a valid start date and time.',
+      'Pick a start date.',
     );
     expect(validateEventForm({ ...validValues, endDate: '', endTime: '12:00' }).endTime).toContain(
-      'both end date and time',
+      'both an end date and time',
     );
     expect(
       validateEventForm({ ...validValues, endDate: '2099-02-28', endTime: '12:00' }).endTime,

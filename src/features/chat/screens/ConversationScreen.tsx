@@ -14,12 +14,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { styles } from './ConversationScreen.styles';
 import { IconButton } from '../../../components/IconButton';
+import { PhotoViewer } from '../../../components/PhotoViewer';
 import { Colors } from '../../../constants/colors';
 import { useSession } from '../../auth';
 import { useMessageAttachments } from '../attachments.hooks';
 import { ChatAvatar } from '../components/ChatAvatar';
 import { ChatListingCard } from '../components/ChatListingCard';
-import { ChatMediaViewer } from '../components/ChatMediaViewer';
 import { ConversationListItem } from '../components/ConversationListItem';
 import { MessageComposer } from '../components/MessageComposer';
 import {
@@ -223,7 +223,7 @@ export function ConversationScreen({ chatId }: ConversationScreenProps) {
           value={draft}
         />
       </KeyboardAvoidingView>
-      <ChatMediaViewer onClose={() => setViewerUrl(null)} url={viewerUrl} />
+      <PhotoViewer onClose={() => setViewerUrl(null)} url={viewerUrl} />
     </SafeAreaView>
   );
 }

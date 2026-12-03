@@ -1,5 +1,6 @@
 import type { ChatConversation, ChatMessage, ChatParticipant } from './types';
 import { storageRepository } from '../../lib/db';
+import { formatPrice } from '../../lib/formatPrice';
 
 export type ChatInbox = {
   channels: ChatConversation[];
@@ -278,7 +279,7 @@ export function buildConversationItems(
 // Same format as Marketplace's listing cards ($48.5, $0), so a listing reads the same in
 // chat. Defined here because chat cannot import from the Marketplace feature.
 export function formatListingPrice(price: number): string {
-  return `$${price}`;
+  return formatPrice(price);
 }
 
 // Groups created without a name would show as "Group chat" in everyone's inbox, so a

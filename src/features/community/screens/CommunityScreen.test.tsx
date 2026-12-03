@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import type * as ReactNative from 'react-native';
 
 import { CommunityScreen } from './CommunityScreen';
 import { createCommunityEvent, loadCommunityEvents, setCommunityEventRsvp } from '../events.api';
@@ -7,6 +8,24 @@ import type { CommunityEvent } from '../events.types';
 
 let mockUserId = 'user-1';
 
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual<{ default: object }>('react-native-safe-area-context/jest/mock').default,
+);
+// The real field opens a native picker; a text box stand-in lets the tests "pick" a
+// value with the same label and stored format.
+jest.mock('../../../components/DateTimeField', () => {
+  const { TextInput } = jest.requireActual<typeof ReactNative>('react-native');
+  return {
+    DateTimeField: (props: { label: string; value: string; onChange: (value: string) => void }) => (
+      <TextInput
+        accessibilityLabel={props.label}
+        onChangeText={props.onChange}
+        value={props.value}
+      />
+    ),
+  };
+});
 jest.mock('../../auth', () => ({
   useSession: () => ({ session: { user: { id: mockUserId } } }),
 }));
@@ -71,7 +90,8 @@ describe('CommunityScreen', () => {
     const { getByRole, getByText, queryByText } = render(<CommunityScreen />);
 
     await waitFor(() => expect(getByText('Past RSVP event')).toBeTruthy());
-    expect(getByRole('header', { name: 'All events' })).toBeTruthy();
+    expect(getByRole('header', { name: 'Upcoming events' })).toBeTruthy();
+    expect(getByRole('header', { name: 'Past events' })).toBeTruthy();
     expect(getByText('Upcoming RSVP event')).toBeTruthy();
     expect(getByText('Discover only event')).toBeTruthy();
 
@@ -179,7 +199,7 @@ describe('CommunityScreen', () => {
     fireEvent.press(getByRole('button', { name: 'Submit new event' }));
 
     expect(getByText('Enter an event title.')).toBeTruthy();
-    expect(getByText('Enter a valid start date and time.')).toBeTruthy();
+    expect(getByText('Pick a start date.')).toBeTruthy();
     expect(createEventMock).not.toHaveBeenCalled();
   });
 

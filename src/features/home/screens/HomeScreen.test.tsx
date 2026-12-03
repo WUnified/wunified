@@ -15,6 +15,10 @@ import type {
 } from '../types';
 import { HomeScreen } from './HomeScreen';
 
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual<{ default: object }>('react-native-safe-area-context/jest/mock').default,
+);
 jest.mock('../hooks', () => ({
   useCommunityComments: jest.fn(),
   useCommunityPosts: jest.fn(),

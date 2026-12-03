@@ -55,21 +55,21 @@ export function validateEventForm(values: EventFormValues): EventFormErrors {
   if (!values.description.trim()) errors.description = 'Enter an event description.';
   if (!values.location.trim()) errors.location = 'Enter an event location.';
   if (!toLocalIso(values.startDate, values.startTime)) {
-    errors.startDate = 'Enter a valid start date and time.';
-    errors.startTime = 'Use YYYY-MM-DD and 24-hour HH:MM.';
+    errors.startDate = 'Pick a start date.';
+    errors.startTime = 'Pick a start time.';
   }
 
   const hasEndDate = Boolean(values.endDate.trim());
   const hasEndTime = Boolean(values.endTime.trim());
   if (hasEndDate !== hasEndTime) {
-    errors.endDate = 'Enter both end date and time, or leave both blank.';
-    errors.endTime = 'Enter both end date and time, or leave both blank.';
+    errors.endDate = 'Pick both an end date and time, or neither.';
+    errors.endTime = 'Pick both an end date and time, or neither.';
   } else if (hasEndDate && hasEndTime) {
     const start = toLocalIso(values.startDate, values.startTime);
     const end = toLocalIso(values.endDate, values.endTime);
     if (!end) {
-      errors.endDate = 'Enter a valid end date and time.';
-      errors.endTime = 'Use YYYY-MM-DD and 24-hour HH:MM.';
+      errors.endDate = 'Pick a valid end date.';
+      errors.endTime = 'Pick a valid end time.';
     } else if (start && new Date(end).getTime() < new Date(start).getTime()) {
       errors.endDate = 'End date and time must be at or after the start.';
       errors.endTime = 'End date and time must be at or after the start.';

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { styles } from './CreateCommunityEventForm.styles';
+import { DateTimeField } from '../../../components/DateTimeField';
 import { Colors } from '../../../constants/colors';
 import type { CreateEventInput } from '../../../lib/db';
 import { EMPTY_EVENT_FORM, toCreateEventInput, validateEventForm } from '../eventForm';
@@ -72,6 +73,31 @@ export function CreateCommunityEventForm({
     );
   }
 
+  function renderPicker(
+    key: 'startDate' | 'startTime' | 'endDate' | 'endTime',
+    label: string,
+    mode: 'date' | 'time',
+    required: boolean,
+  ) {
+    return (
+      <View>
+        <Text style={styles.fieldLabel}>
+          {label}
+          {!required ? <Text style={styles.optionalLabel}> (Optional)</Text> : null}
+        </Text>
+        <DateTimeField
+          disabled={saving}
+          label={label}
+          mode={mode}
+          onChange={(value) => updateValue(key, value)}
+          placeholder={mode === 'date' ? 'Pick a date' : 'Pick a time'}
+          value={values[key]}
+        />
+        {fieldErrors[key] ? <Text style={styles.fieldError}>{fieldErrors[key]}</Text> : null}
+      </View>
+    );
+  }
+
   return (
     <ScrollView
       contentContainerStyle={styles.content}
@@ -86,17 +112,15 @@ export function CreateCommunityEventForm({
       {renderInput('location', 'Location', 'Where is it?', true)}
       <View style={styles.dateRow}>
         <View style={styles.dateField}>
-          {renderInput('startDate', 'Start date', 'YYYY-MM-DD', true)}
+          {renderPicker('startDate', 'Start date', 'date', true)}
         </View>
         <View style={styles.dateField}>
-          {renderInput('startTime', 'Start time', 'HH:MM', true)}
+          {renderPicker('startTime', 'Start time', 'time', true)}
         </View>
       </View>
       <View style={styles.dateRow}>
-        <View style={styles.dateField}>
-          {renderInput('endDate', 'End date', 'YYYY-MM-DD', false)}
-        </View>
-        <View style={styles.dateField}>{renderInput('endTime', 'End time', 'HH:MM', false)}</View>
+        <View style={styles.dateField}>{renderPicker('endDate', 'End date', 'date', false)}</View>
+        <View style={styles.dateField}>{renderPicker('endTime', 'End time', 'time', false)}</View>
       </View>
 
       {error ? (

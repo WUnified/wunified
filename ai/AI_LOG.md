@@ -38,6 +38,21 @@ single-line tweaks, and doc-only changes are not logged.
 
 ---
 
+## 2026-12-03 — UI fixes: things that looked broken (review issues #4–#8)
+
+**Prompt:** "lets start, walk me through this to make this process easy for me" → fix everything from the UI review "in the least amount of PRs needed" (this PR is the "looks broken" group)
+
+**Files changed:**
+- [../src/lib/formatPrice.ts](../src/lib/formatPrice.ts) — one price format ("$48.50", "$1,200", "Free") replacing three copies of a plain dollar-sign helper in Marketplace and Chat
+- [../src/features/marketplace/components/ListingCardPhotos.tsx](../src/features/marketplace/components/ListingCardPhotos.tsx), [ListingPhotoGallery.tsx](../src/features/marketplace/components/ListingPhotoGallery.tsx) — square filled card photos; tap a detail photo to view it whole, full screen
+- [../src/components/PhotoViewer.tsx](../src/components/PhotoViewer.tsx) — moved from `chat/components/ChatMediaViewer.tsx` so Marketplace and Chat share it
+- [../src/features/home/screens/HomeScreen.tsx](../src/features/home/screens/HomeScreen.tsx), [../src/features/community/screens/CommunityScreen.tsx](../src/features/community/screens/CommunityScreen.tsx) — scroll clear of the floating tab bar
+- [../src/features/community/eventFilters.ts](../src/features/community/eventFilters.ts) — `splitUpcomingAndPast`; Community shows Upcoming then Past sections
+- [../src/components/DateTimeField.tsx](../src/components/DateTimeField.tsx), [DateTimeField.web.tsx](../src/components/DateTimeField.web.tsx), [dateTimeValues.ts](../src/components/dateTimeValues.ts) — tap-to-pick date and time fields in the event form; adds `@react-native-community/datetimepicker` (user approved)
+- Tests for each; docs: [../knowledge/community-events.md](../knowledge/community-events.md), [../knowledge/storage.md](../knowledge/storage.md)
+
+**Summary:** Fixes the five "looks broken" items from the UI review: prices, letterboxed photos, content under the tab bar, past events listed first, and typed dates.
+
 ## 2026-11-05 — Playwright journeys on every PR
 
 **Prompt:** "Add a Playwright suite covering the critical journeys, running on every PR, as the honeycomb's top layer. Keep changed files to a minimum."

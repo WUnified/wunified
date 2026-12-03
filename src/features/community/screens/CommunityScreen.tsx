@@ -13,20 +13,26 @@ import {
   View,
 } from 'react-native';
 import type { ImageSourcePropType } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { styles } from './CommunityScreen.styles';
 import { IconButton } from '../../../components/IconButton';
 import { Colors, backgroundGradient } from '../../../constants/colors';
+import { getTabBarContentClearance } from '../../../constants/tabBar';
 import type { CreateEventInput } from '../../../lib/db';
 import { useSession } from '../../auth';
 import { CommunityEventCard } from '../components/CommunityEventCard';
 import { CommunityEventFiltersModal } from '../components/CommunityEventFiltersModal';
 import { CommunityEventsCalendar } from '../components/CommunityEventsCalendar';
 import { CreateCommunityEventForm } from '../components/CreateCommunityEventForm';
-import { DEFAULT_EVENT_FILTERS, filterCommunityEvents } from '../eventFilters';
+import {
+  DEFAULT_EVENT_FILTERS,
+  filterCommunityEvents,
+  splitUpcomingAndPast,
+} from '../eventFilters';
 import type { CommunityEventFilters } from '../eventFilters';
 import { useCommunityEvents, useCreateCommunityEvent } from '../events.hooks';
+import type { CommunityEvent } from '../events.types';
 
 type EventTab = 'discover' | 'my-events';
 
@@ -36,6 +42,7 @@ const TABS: { id: EventTab; label: string }[] = [
 ];
 
 export function CommunityScreen() {
+  const insets = useSafeAreaInsets();
   const { session } = useSession();
   const { events, loading, loaded, error, reload, updateRsvp, savingEventIds, rsvpError } =
     useCommunityEvents(session?.user.id ?? null);
@@ -72,6 +79,7 @@ export function CommunityScreen() {
         .sort((first, second) => first.startTime.localeCompare(second.startTime)),
     [activeTab, filteredEvents, filteredMyEvents, normalizedQuery],
   );
+  const { upcoming, past } = useMemo(() => splitUpcomingAndPast(tabEvents), [tabEvents]);
   function openCreateEventForm() {
     clearCreateEventError();
     setIsCreateEventOpen(true);
@@ -90,10 +98,22 @@ export function CommunityScreen() {
     return wasCreated;
   }
 
+  function renderEvent(event: CommunityEvent) {
+    return (
+      <CommunityEventCard
+        event={event}
+        isSavingRsvp={savingEventIds.includes(event.id)}
+        key={event.id}
+        onRsvpPress={() => updateRsvp(event.id, event.rsvpStatus === null)}
+      />
+    );
+  }
+
   return (
     <LinearGradient colors={backgroundGradient} style={styles.screen}>
       <SafeAreaView edges={['top']} style={styles.safeArea}>
         <ScrollView
+          contentContainerStyle={{ paddingBottom: getTabBarContentClearance(insets.bottom) }}
           keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl onRefresh={reload} refreshing={loading} />}
           showsVerticalScrollIndicator={false}
@@ -170,12 +190,6 @@ export function CommunityScreen() {
             />
           </View>
 
-          <View style={styles.agendaHeader}>
-            <Text accessibilityRole="header" style={styles.agendaTitle}>
-              All events
-            </Text>
-          </View>
-
           <View style={styles.eventsList}>
             {rsvpError ? (
               <Text accessibilityRole="alert" style={styles.errorText}>
@@ -196,14 +210,20 @@ export function CommunityScreen() {
                 <ActivityIndicator color={Colors.primary} />
               </View>
             ) : tabEvents.length > 0 ? (
-              tabEvents.map((event) => (
-                <CommunityEventCard
-                  event={event}
-                  isSavingRsvp={savingEventIds.includes(event.id)}
-                  key={event.id}
-                  onRsvpPress={() => updateRsvp(event.id, event.rsvpStatus === null)}
-                />
-              ))
+              <>
+                {upcoming.length > 0 ? (
+                  <Text accessibilityRole="header" style={styles.agendaTitle}>
+                    Upcoming events
+                  </Text>
+                ) : null}
+                {upcoming.map(renderEvent)}
+                {past.length > 0 ? (
+                  <Text accessibilityRole="header" style={styles.agendaTitle}>
+                    Past events
+                  </Text>
+                ) : null}
+                {past.map(renderEvent)}
+              </>
             ) : activeTab === 'my-events' && !normalizedQuery ? (
               <View style={styles.stateContainer}>
                 <Text style={styles.emptyState}>
