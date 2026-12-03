@@ -40,6 +40,7 @@ makes a doc here wrong, fix the doc in the same PR.
 | [auth-session-management.md](auth-session-management.md) | Supabase Auth init, session access, explicit error handling. |
 | [error-handling-patterns.md](error-handling-patterns.md) | Error classification and layer-by-layer handling. |
 | [clubs.md](clubs.md) | Club data access, join-request lifecycle, ownership triggers. |
+| [backups.md](backups.md) | Nightly encrypted database backups, restoring, and the restore drill. |
 
 ## Outside this folder
 

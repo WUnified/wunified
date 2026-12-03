@@ -38,6 +38,20 @@ single-line tweaks, and doc-only changes are not logged.
 
 ---
 
+## 2026-12-03 — Nightly database backup and restore drill (INTEG-09)
+
+**Prompt:** "start next" (the nightly backup job, next unbuilt Senior Design I item)
+
+**Files changed:**
+- [../.github/workflows/db-backup.yml](../.github/workflows/db-backup.yml) — nightly cron + manual run: dump, encrypt with gpg, 30-day artifact; skips until `SUPABASE_DB_URL` is set
+- [../scripts/db/backup.sh](../scripts/db/backup.sh) — data-only dump of `public` plus `auth.users`/`auth.identities`
+- [../scripts/db/restore.sh](../scripts/db/restore.sh) — one-transaction restore into a migrated database
+- [../scripts/db/drill.js](../scripts/db/drill.js) and [../package.json](../package.json) — `npm run db:drill` restores into a throwaway stack and compares row counts
+- [../knowledge/backups.md](../knowledge/backups.md), [../knowledge/README.md](../knowledge/README.md) — setup, restore steps, drill results
+
+**Summary:** The free plan has no managed backups, so a GitHub Actions job keeps encrypted
+nightly dumps for 30 days. The restore drill passed (15 tables, all counts matched).
+
 ## 2026-11-05 — Playwright journeys on every PR
 
 **Prompt:** "Add a Playwright suite covering the critical journeys, running on every PR, as the honeycomb's top layer. Keep changed files to a minimum."
