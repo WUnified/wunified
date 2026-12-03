@@ -38,6 +38,21 @@ single-line tweaks, and doc-only changes are not logged.
 
 ---
 
+## 2026-12-03 — Personal data export (ETH-05)
+
+**Prompt:** "now start on next thing" (next unbuilt Senior Design I Must after account deletion)
+
+**Files changed:**
+- [../src/lib/db/accountExport.ts](../src/lib/db/accountExport.ts) — `exportCurrentUserData()`: the caller's own rows from nine tables, explicit columns
+- [../src/lib/db/accountExport.int.test.ts](../src/lib/db/accountExport.int.test.ts) — export matches the student's rows (archived listing included) and excludes other users' replies
+- [../src/features/profile/dataExport.ts](../src/features/profile/dataExport.ts) — file name, JSON formatting, web download vs. phone share sheet
+- [../src/features/profile/screens/DataExportButton.tsx](../src/features/profile/screens/DataExportButton.tsx) — button with loading and error states; added to [ProfileScreen.tsx](../src/features/profile/screens/ProfileScreen.tsx)
+- [../src/lib/db/index.ts](../src/lib/db/index.ts) — barrel export
+- Unit tests: [dataExport.test.ts](../src/features/profile/dataExport.test.ts), [DataExportButton.test.tsx](../src/features/profile/screens/DataExportButton.test.tsx); docs: [../knowledge/auth-session-management.md](../knowledge/auth-session-management.md)
+
+**Summary:** Students can download a JSON copy of their personal data from Profile, with no
+new dependency (browser download on web, system share sheet on phones).
+
 ## 2026-12-03 — Account deletion (ETH-06)
 
 **Prompt:** "build what is next" (next unbuilt Senior Design I Must after the core feature gaps)
