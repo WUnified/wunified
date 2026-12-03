@@ -12,11 +12,18 @@ type Row<T extends keyof Tables> = Tables[T]['Row'];
 // which layout an old file uses.
 export const DATA_EXPORT_VERSION = 1;
 
+// Only the columns COLUMNS.profiles selects, so adding a profile column (for example
+// the terms acceptance from ETH-03/04) doesn't break this type before it's exported.
+type ExportedProfile = Pick<
+  Row<'profiles'>,
+  'user_id' | 'username' | 'display_name' | 'avatar' | 'wsu_verified' | 'created_at' | 'updated_at'
+>;
+
 export type PersonalDataExport = {
   exportVersion: typeof DATA_EXPORT_VERSION;
   exportedAt: string;
   account: { userId: string; email: string | null; createdAt: string };
-  profile: Row<'profiles'> | null;
+  profile: ExportedProfile | null;
   listings: Row<'market_listings'>[];
   posts: Row<'board_posts'>[];
   comments: Row<'board_comments'>[];
