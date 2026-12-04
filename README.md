@@ -36,11 +36,11 @@ Built by Team Campus Core for WSU Senior Design II (CS 598).
 
 | Area | What you can do |
 |---|---|
-| **Marketplace** | Browse, search, sort, and filter listings by category (textbooks, housing, tickets, services, general) and price range; a "Recommended" ranking; post a listing with up to 5 photos and a suggested price; message the seller in one tap; **My listings** to mark items sold or remove them |
-| **Home** | The community board feed: posts with photos and comments, plus quick links; delete your own posts and comments |
-| **Community** | Campus events with date and location filters, RSVP and My Events, event creation, and editing or deleting events you organize |
+| **Marketplace** | Browse, search, sort, and filter listings by category (textbooks, housing, tickets, services, general) and price range; a "Recommended" ranking; post a listing with up to 5 photos and a suggested price; tap a photo to see it full screen; message the seller in one tap; save listings with the heart and find them under **Saved**; **My listings** to mark items sold or remove them |
+| **Home** | Your unread chats, events you're going to this week, upcoming campus events, and your clubs; the community board feed with posts, photos, and comment counts; delete your own posts and comments |
+| **Community** | Campus events split into upcoming and past, a week or month calendar, date and location filters, RSVP and My Events, event creation with date and time pickers, and editing or deleting events you organize |
 | **Chat** | Direct, group, club, and marketplace conversations; photos; unread counts; inbox search; live updates |
-| **Profile** | Display name, username, avatar, and your WSU-verified badge; download a copy of your data; permanently delete your account |
+| **Profile** | Display name, avatar, and your WSU-verified badge; your listing, post, and club counts and recent posts; download a copy of your data; permanently delete your account |
 | **Trust** | Only `@wichita.edu` / `@shockers.wichita.edu` addresses can sign up, sign-up requires agreeing to the Terms of Use and Privacy Policy, and posting requires a confirmed email. Every table is protected by row-level security, and on phones the login session is kept in the device's secure storage. |
 
 Out of scope by design: academic tools (schedules, finances, degree planning, myWSU).

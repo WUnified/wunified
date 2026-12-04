@@ -1,6 +1,6 @@
 WUnified validation run
-date:   2026-12-04T02:13:32Z
-commit: 4afdd9c78586482f9882f980acedd8633b094463 (claude/project-thread-46s5cv)
+date:   2026-12-04T05:20:57Z
+commit: 295e53faa4626cb6764290afbaeedc9dba902d7c (rr/docs/final-release)
 node:   v25.8.2
 
 typecheck      PASS
