@@ -38,6 +38,98 @@ single-line tweaks, and doc-only changes are not logged.
 
 ---
 
+## 2026-12-04 — Render gradient within auth scenes
+
+**Prompt:** "Fix the code for only this review comment: render the gradient inside each auth scene."
+
+**Files changed:**
+- [../app/(auth)/_layout.tsx](../app/(auth)/_layout.tsx#L1-L13) — removed the gradient from behind the navigator.
+- [../app/(auth)/login.tsx](../app/(auth)/login.tsx#L1-L12), [signup.tsx](../app/(auth)/signup.tsx#L1-L17) — render the gradient within each auth route scene.
+
+**Summary:** Login and signup paint their gradient inside the navigator scenes, so the navigator's outer background cannot cover it.
+
+---
+
+## 2026-12-03 — Fix overlapping tab screens on web
+
+**Prompt:** "Investigate and fix a screen overlap issue in WUnified… components from previously visited screens appear to overlap with components from the currently selected screen when switching between bottom navigation tabs… do not simply hide the overlapping components with `zIndex` or `overflow: hidden`."
+
+**Files changed:**
+- [../app/(tabs)/_layout.tsx](../app/(tabs)/_layout.tsx#L1-L25) — L1–25: `enableScreens(true)` at module level, with a comment explaining why.
+
+**Summary:** On web `react-native-screens` is off, so the tab navigator keeps every visited tab stacked and relies on opaque scenes to hide them; the gradient's transparent scenes exposed them. Enabling screens makes inactive tabs `display: none`. Not verified in a running app (needs a signed-in Supabase session).
+
+---
+
+## 2026-12-03 — Static background gradient
+
+**Prompt:** "Analyze the existing WUnified codebase and implement a subtle, static gradient on the application background… aesthetics-only change."
+
+**Files changed:**
+- [../app/(tabs)/_layout.tsx](../app/(tabs)/_layout.tsx) — `Tabs` wrapped in `LinearGradient` (existing `backgroundGradient`); `sceneStyle` transparent.
+- [../app/(auth)/_layout.tsx](../app/(auth)/_layout.tsx) — `Stack` wrapped in the gradient; `contentStyle` transparent.
+- [../src/features/home/screens/HomeScreen.styles.ts](../src/features/home/screens/HomeScreen.styles.ts), [chat/screens/ChatScreen.styles.ts](../src/features/chat/screens/ChatScreen.styles.ts), [profile/screens/ProfileScreen.styles.ts](../src/features/profile/screens/ProfileScreen.styles.ts), [auth/screens/AuthScreen.styles.ts](../src/features/auth/screens/AuthScreen.styles.ts), [marketplace/screens/MarketplaceScreen.tsx](../src/features/marketplace/screens/MarketplaceScreen.tsx) — removed the opaque `backgroundColor` so the gradient shows through.
+
+**Summary:** The gradient already defined in `colors.ts` (used by Community) now sits behind the tab and auth navigators. No logic, navigation, or database changes.
+
+---
+
+## 2026-12-03 — Basket dropdown of saved listings
+
+**Prompt:** "implement a dropdown that appears when the user clicks the basket icon. The dropdown should display the user's saved marketplace listings, including each listing's image, title, and price. Clicking a listing should navigate to its existing details page." (no database, schema, or RLS changes)
+
+**Files changed:**
+- [../src/features/marketplace/components/SavedListingsDropdown.tsx](../src/features/marketplace/components/SavedListingsDropdown.tsx) — new dropdown with loading and empty states, outside-press close.
+- [../src/features/marketplace/screens/MarketplaceScreen.tsx](../src/features/marketplace/screens/MarketplaceScreen.tsx#L136-L142) — L136–142, L316–323: basket icon toggles the dropdown; selecting a row opens the existing details sheet.
+- [../src/features/marketplace/screens/MarketplaceScreen.test.tsx](../src/features/marketplace/screens/MarketplaceScreen.test.tsx) — new dropdown test; upload test clears the shared `loadListings` mock.
+
+**Summary:** The basket lists the session's favorited listings. Favorites are in-memory only (no persistence exists), so they reset on reload; persisting them needs a new table with RLS.
+## 2026-12-02 — Listing text limits and price index (FUNC-05, PERF-06)
+
+**Prompt:** "Continue with what I should work on next." Next core gap: enforce the Senior Design I listing limits (title 100, description 2,000 characters) and add the missing price index.
+
+**Files changed:**
+- [supabase/migrations/20261202000100_listing_text_limits.sql](../supabase/migrations/20261202000100_listing_text_limits.sql#L1-L8) — L1–8: check constraints on title and description length
+- [supabase/migrations/20261202000200_listing_price_index.sql](../supabase/migrations/20261202000200_listing_price_index.sql#L1-L4) — L1–4: `market_listings_price_idx`
+- [src/lib/db/listings.ts](../src/lib/db/listings.ts#L207-L218) — L207–218: repository rejects over-limit text with a clear VALIDATION message
+- [src/lib/db/listings.int.test.ts](../src/lib/db/listings.int.test.ts#L169-L204) — L169–204: integration tests for repository, database constraint, and exact-limit cases
+- [src/features/marketplace/listingForm.ts](../src/features/marketplace/listingForm.ts#L13-L50) — L13–50: limit constants and form validation messages
+- [src/features/marketplace/components/CreateListingForm.tsx](../src/features/marketplace/components/CreateListingForm.tsx#L99-L112) — L99–112: input `maxLength` from the shared constants
+
+**Summary:** Listing text limits are now enforced in the form, the repository, and the database, and price-range queries can use an index.
+
+---
+## 2026-12-03 — Account deletion (ETH-06)
+
+**Prompt:** "build what is next" (next unbuilt Senior Design I Must after the core feature gaps)
+
+**Files changed:**
+- [../supabase/migrations/20261203000100_delete_own_account.sql](../supabase/migrations/20261203000100_delete_own_account.sql#L1-L99) — L1–99: `delete_my_account()` RPC; `clubs.created_by` nullable, `ON DELETE SET NULL`; creator guard still blocks manual changes
+- [../src/lib/db/account.ts](../src/lib/db/account.ts#L1-L77) — L1–77: `deleteCurrentAccount()` collects owned file paths, then calls the RPC
+- [../src/lib/db/account.int.test.ts](../src/lib/db/account.int.test.ts#L1-L127) — L1–127: cascade, co-owned club survives, no re-login, creator guard, anon refused
+- [../src/features/profile/api.ts](../src/features/profile/api.ts#L106-L125) — L106–125: `deleteAccount()` deletes, removes files, signs out locally
+- [../src/features/profile/hooks.ts](../src/features/profile/hooks.ts#L101-L123) — L101–123: `useDeleteAccount()`
+- [../src/features/profile/screens/DeleteAccountSection.tsx](../src/features/profile/screens/DeleteAccountSection.tsx#L1-L123) — L1–123: two-step in-screen confirmation
+- [../src/features/profile/screens/ProfileScreen.tsx](../src/features/profile/screens/ProfileScreen.tsx#L150-L158) — L150–158 and [ProfileScreenSections.tsx](../src/features/profile/screens/ProfileScreenSections.tsx#L43) — `signOutButton` prop renamed `accountActions`
+- [../src/lib/db/clubs.ts](../src/lib/db/clubs.ts#L31), [../src/types/database.ts](../src/types/database.ts), [../src/lib/db/index.ts](../src/lib/db/index.ts) — nullable `createdBy`, RPC type, barrel export
+- Unit tests: [deleteAccount.test.ts](../src/features/profile/deleteAccount.test.ts), [hooks.test.tsx](../src/features/profile/hooks.test.tsx#L133-L160), [DeleteAccountSection.test.tsx](../src/features/profile/screens/DeleteAccountSection.test.tsx); docs: [../knowledge/auth-session-management.md](../knowledge/auth-session-management.md)
+
+**Summary:** Students can permanently delete their account from Profile. One RPC deletes the
+caller's auth user and everything that cascades from it; the app then removes their files
+and clears the local session.
+## 2026-12-03 — Terms and Privacy acceptance at sign-up (ETH-03/04)
+
+**Prompt:** "lets do 1 and 2" (1 = data summary plus Terms/Privacy acceptance at sign-up)
+
+**Files changed:**
+- [../supabase/migrations/20261203000200_record_terms_acceptance.sql](../supabase/migrations/20261203000200_record_terms_acceptance.sql) — `profiles.terms_version`/`terms_accepted_at`; the sign-up trigger records them
+- [../src/features/legal/](../src/features/legal/) — Terms of Use, Privacy Policy, data summary, `LegalDocumentScreen`; routes [../app/terms.tsx](../app/terms.tsx), [../app/privacy.tsx](../app/privacy.tsx)
+- [../src/features/auth/screens/SignupConsent.tsx](../src/features/auth/screens/SignupConsent.tsx) and [SignupScreen.tsx](../src/features/auth/screens/SignupScreen.tsx), [../app/(auth)/signup.tsx](<../app/(auth)/signup.tsx>) — summary, required checkbox, links; sends `terms_version`
+- [../src/types/database.ts](../src/types/database.ts) — new profile columns
+- Tests: [AuthScreens.test.tsx](../src/features/auth/screens/AuthScreens.test.tsx), [LegalDocumentScreen.test.tsx](../src/features/legal/screens/LegalDocumentScreen.test.tsx), [profiles.int.test.ts](../src/lib/db/profiles.int.test.ts), [../e2e/journeys.e2e.ts](../e2e/journeys.e2e.ts) (sign-up ticks the box); docs: [../knowledge/auth-session-management.md](../knowledge/auth-session-management.md)
+
+**Summary:** Sign-up now summarizes the data WUnified stores and requires agreeing to the
+Terms of Use and Privacy Policy; the database records which version was accepted and when.
 ## 2026-12-03 — Session tokens in secure storage (SYS-07)
 
 **Prompt:** "lets do 1 and 2" (2 = move the session token from AsyncStorage to expo-secure-store)

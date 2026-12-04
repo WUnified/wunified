@@ -5,7 +5,6 @@ import { Typography } from '../../../constants/typography';
 
 export const styles = StyleSheet.create({
   screen: {
-    backgroundColor: Colors.background,
     flex: 1,
   },
   header: {
