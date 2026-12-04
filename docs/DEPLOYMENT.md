@@ -72,10 +72,12 @@ Sentry organization so the project outlives any single account.
    | Environment variables | `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_APP_ENV=production`, `NODE_VERSION=20` |
 
 3. Deploy. The site gets a `*.pages.dev` URL with TLS right away. Deep links such as
-   `/login` work because `public/_redirects` sends unknown paths to `index.html`.
+   `/login` work because Pages serves `index.html` for unknown paths when the build has no
+   `404.html`. Pages may log a warning that the `public/_redirects` rule loops and is
+   ignored; that is expected, since the rule is there for Netlify.
 
-**Netlify instead:** same build command and variables, publish directory `dist`; it reads
-the same `_redirects` file.
+**Netlify instead:** same build command and variables, publish directory `dist`; its SPA
+fallback comes from `public/_redirects`.
 
 **Container instead:** any host that runs a Docker image (Fly.io, Render, Railway, a VM)
 can run `ghcr.io/wunified/wunified:<tag>` from the release workflow, with
@@ -124,9 +126,12 @@ one.
    `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, and
    `EXPO_PUBLIC_SENTRY_DSN`. (These are public client values; the service role key never
    goes here.)
-2. Optional dry run: Actions > Release > Run workflow, and Actions > Android APK > Run
-   workflow. Both upload their files as workflow artifacts without making a release.
-3. When `main` is final, tag it:
+2. Dry run before tagging: Actions > Release > Run workflow, and Actions > Android APK >
+   Run workflow, both on `main`. GitHub offers Run workflow only once a workflow file is on
+   the default branch, so this works after the release workflows are merged, not before.
+   Both upload their files as workflow artifacts without making a release. Doing this first
+   means the tag's run is not the first time either workflow has run.
+3. When `main` is final and both dry runs pass, tag it:
 
    ```bash
    git checkout main && git pull

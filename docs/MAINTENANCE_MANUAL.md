@@ -589,7 +589,7 @@ Step-by-step instructions are in [DEPLOYMENT.md](DEPLOYMENT.md). In short:
    `supabase db push`; turn email confirmation on; set the site URL to the production
    domain.
 2. **Web:** the static web build on any static host with SPA fallback
-   (`public/_redirects` covers Netlify and Cloudflare Pages), or the release container
+   (`public/_redirects` for Netlify; Cloudflare Pages falls back to `index.html` on its own), or the release container
    on any container host.
 3. **Domain and TLS:** point the custom domain at the host; the host issues the
    certificate.
