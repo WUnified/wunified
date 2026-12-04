@@ -24,7 +24,8 @@
     "dev:reset": "docker compose down -v && docker compose up",
     "dev:logs": "docker compose logs -f",
     "db:drill": "node scripts/db/drill.js",
-    "prepare": "husky"
+    "prepare": "husky",
+    "validate:archive": "sh scripts/validation/run-all.sh"
   },
   "lint-staged": {
     "*.{js,cjs,ts,tsx}": [
@@ -39,6 +40,7 @@
     "@expo-google-fonts/dm-sans": "^0.4.2",
     "@expo-google-fonts/poppins": "^0.4.1",
     "@react-native-async-storage/async-storage": "2.2.0",
+    "@sentry/react-native": "~8.28.0",
     "@supabase/supabase-js": "2.103.3",
     "expo": "^58.0.0",
     "expo-blur": "~58.0.5",
