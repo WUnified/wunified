@@ -70,6 +70,7 @@ describe('saving the export on the web', () => {
   const link = { href: '', download: '', click: jest.fn(), remove: jest.fn() };
   const appendChild = jest.fn();
   const realDocument = (globalThis as { document?: unknown }).document;
+  let revoke: ReturnType<typeof jest.spyOn>;
 
   beforeEach(() => {
     jest.useFakeTimers();
@@ -79,7 +80,7 @@ describe('saving the export on the web', () => {
       value: { body: { appendChild }, createElement: () => link },
     });
     jest.spyOn(URL, 'createObjectURL').mockReturnValue('blob:export');
-    jest.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    revoke = jest.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
     exportData.mockResolvedValue(data);
   });
 
@@ -98,9 +99,9 @@ describe('saving the export on the web', () => {
     expect(link.click).toHaveBeenCalledTimes(1);
     expect(link.remove).toHaveBeenCalledTimes(1);
     // Revoking in the same tick can cancel the download in Firefox and Safari.
-    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+    expect(revoke).not.toHaveBeenCalled();
 
     jest.advanceTimersByTime(REVOKE_DELAY_MS);
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:export');
+    expect(revoke).toHaveBeenCalledWith('blob:export');
   });
 });
