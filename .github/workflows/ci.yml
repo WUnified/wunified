@@ -178,7 +178,7 @@ jobs:
             echo "[migration-smoke] forward apply (run 1): OK"
 
             echo "[migration-smoke] dropping schemas for a from-scratch re-apply -------"
-            psql_do -c "drop schema public cascade; create schema public;             drop schema auth cascade; drop schema storage cascade;"
+            psql_do -c "drop schema public cascade; create schema public; drop schema auth cascade; drop schema storage cascade; drop schema moderation_private cascade;"
             bootstrap_auth
                         bootstrap_storage
             echo "[migration-smoke] forward apply (run 2, fresh db) ---------------------"

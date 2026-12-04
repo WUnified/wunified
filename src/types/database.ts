@@ -329,7 +329,7 @@ export type Database = {
         Row: {
           banner: string | null
           created_at: string
-          created_by: string
+          created_by: string | null
           description: string | null
           id: string
           logo: string | null
@@ -339,7 +339,7 @@ export type Database = {
         Insert: {
           banner?: string | null
           created_at?: string
-          created_by: string
+          created_by?: string | null
           description?: string | null
           id?: string
           logo?: string | null
@@ -349,7 +349,7 @@ export type Database = {
         Update: {
           banner?: string | null
           created_at?: string
-          created_by?: string
+          created_by?: string | null
           description?: string | null
           id?: string
           logo?: string | null
@@ -818,6 +818,8 @@ export type Database = {
           updated_at: string
           user_id: string
           username: string
+          terms_accepted_at: string | null
+          terms_version: string | null
           wsu_verified: boolean
         }
         Insert: {
@@ -827,6 +829,8 @@ export type Database = {
           updated_at?: string
           user_id: string
           username: string
+          terms_accepted_at?: string | null
+          terms_version?: string | null
           wsu_verified?: boolean
         }
         Update: {
@@ -836,6 +840,8 @@ export type Database = {
           updated_at?: string
           user_id?: string
           username?: string
+          terms_accepted_at?: string | null
+          terms_version?: string | null
           wsu_verified?: boolean
         }
         Relationships: []
@@ -1142,6 +1148,7 @@ export type Database = {
         Args: { new_status: string; target_membership_id: string }
         Returns: Database["public"]["Tables"]["club_memberships"]["Row"]
       }
+      delete_my_account: { Args: never; Returns: undefined }
       leave_club: { Args: { target_club_id: string }; Returns: undefined }
       leave_chat: { Args: { target_chat_id: string }; Returns: undefined }
       remove_chat_member: {

@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 import LoginScreen from './LoginScreen';
 import SignupScreen from './SignupScreen';
+import { TERMS_VERSION } from '../../legal';
 
 const mockSignUp = jest.fn<(...args: unknown[]) => Promise<unknown>>();
 
@@ -15,6 +16,14 @@ jest.mock('../../../lib/supabase', () => ({
     },
   },
 }));
+
+const noop = () => undefined;
+
+function fillValidSignup() {
+  fireEvent.changeText(screen.getByPlaceholderText('Username'), 'shocker');
+  fireEvent.changeText(screen.getByPlaceholderText('Email'), 'student@wichita.edu');
+  fireEvent.changeText(screen.getByPlaceholderText('Password'), 'long-enough');
+}
 
 describe('auth screens', () => {
   beforeEach(() => {
@@ -38,7 +47,7 @@ describe('auth screens', () => {
 
   it('keeps the signup fields, validation, and login link', () => {
     const onShowLogin = jest.fn();
-    render(<SignupScreen onShowLogin={onShowLogin} />);
+    render(<SignupScreen onShowLogin={onShowLogin} onShowPrivacy={noop} onShowTerms={noop} />);
 
     expect(screen.getByLabelText('WUnified')).toBeTruthy();
     expect(screen.getByPlaceholderText('Username')).toBeTruthy();
@@ -53,7 +62,7 @@ describe('auth screens', () => {
   });
 
   it('preserves signup password length validation', () => {
-    render(<SignupScreen onShowLogin={jest.fn()} />);
+    render(<SignupScreen onShowLogin={jest.fn()} onShowPrivacy={noop} onShowTerms={noop} />);
     fireEvent.changeText(screen.getByPlaceholderText('Username'), 'shocker');
     fireEvent.changeText(screen.getByPlaceholderText('Email'), 'student@wichita.edu');
     fireEvent.changeText(screen.getByPlaceholderText('Password'), 'short');
@@ -67,7 +76,7 @@ describe('auth screens', () => {
       data: { user: null, session: null },
       error: { message: 'Database error saving new user' },
     });
-    render(<SignupScreen onShowLogin={jest.fn()} />);
+    render(<SignupScreen onShowLogin={jest.fn()} onShowPrivacy={noop} onShowTerms={noop} />);
     expect(
       screen.getByText('Use your WSU email (@wichita.edu or @shockers.wichita.edu).'),
     ).toBeTruthy();
@@ -75,6 +84,7 @@ describe('auth screens', () => {
     fireEvent.changeText(screen.getByPlaceholderText('Username'), 'shocker');
     fireEvent.changeText(screen.getByPlaceholderText('Email'), 'student@gmail.com');
     fireEvent.changeText(screen.getByPlaceholderText('Password'), 'long-enough');
+    fireEvent.press(screen.getByRole('checkbox'));
     fireEvent.press(screen.getAllByText('Create account')[1]);
 
     await waitFor(() =>
@@ -82,5 +92,59 @@ describe('auth screens', () => {
         screen.getByText('Sign up with your WSU email (@wichita.edu or @shockers.wichita.edu).'),
       ).toBeTruthy(),
     );
+  });
+
+  describe('terms and privacy consent', () => {
+    it('summarizes the stored data and starts unticked', () => {
+      render(<SignupScreen onShowLogin={noop} onShowPrivacy={noop} onShowTerms={noop} />);
+
+      expect(screen.getByText('What WUnified stores')).toBeTruthy();
+      expect(screen.getByText(/admins can review individually reported messages/)).toBeTruthy();
+      expect(screen.getByRole('checkbox').props.accessibilityState).toEqual({ checked: false });
+    });
+
+    it('refuses to create an account until the box is ticked', () => {
+      render(<SignupScreen onShowLogin={noop} onShowPrivacy={noop} onShowTerms={noop} />);
+      fillValidSignup();
+
+      fireEvent.press(screen.getAllByText('Create account')[1]);
+
+      expect(
+        screen.getByText('Agree to the Terms of Use and Privacy Policy to create an account.'),
+      ).toBeTruthy();
+      expect(mockSignUp).not.toHaveBeenCalled();
+    });
+
+    it('sends the accepted terms version with the sign-up', async () => {
+      mockSignUp.mockResolvedValueOnce({ data: { user: null, session: null }, error: null });
+      render(<SignupScreen onShowLogin={noop} onShowPrivacy={noop} onShowTerms={noop} />);
+      fillValidSignup();
+
+      fireEvent.press(screen.getByRole('checkbox'));
+      expect(screen.getByRole('checkbox').props.accessibilityState).toEqual({ checked: true });
+      fireEvent.press(screen.getAllByText('Create account')[1]);
+
+      await waitFor(() =>
+        expect(mockSignUp).toHaveBeenCalledWith({
+          email: 'student@wichita.edu',
+          password: 'long-enough',
+          options: { data: { username: 'shocker', terms_version: TERMS_VERSION } },
+        }),
+      );
+    });
+
+    it('opens the Terms of Use and the Privacy Policy', () => {
+      const onShowTerms = jest.fn();
+      const onShowPrivacy = jest.fn();
+      render(
+        <SignupScreen onShowLogin={noop} onShowPrivacy={onShowPrivacy} onShowTerms={onShowTerms} />,
+      );
+
+      fireEvent.press(screen.getByText('Terms of Use'));
+      fireEvent.press(screen.getByText('Privacy Policy'));
+
+      expect(onShowTerms).toHaveBeenCalledTimes(1);
+      expect(onShowPrivacy).toHaveBeenCalledTimes(1);
+    });
   });
 });

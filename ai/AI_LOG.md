@@ -38,12 +38,39 @@ single-line tweaks, and doc-only changes are not logged.
 
 ---
 
+## 2026-12-04 — Render gradient within auth scenes
+
+**Prompt:** "Fix the code for only this review comment: render the gradient inside each auth scene."
+
+**Files changed:**
+- [../app/(auth)/_layout.tsx](../app/(auth)/_layout.tsx#L1-L13) — removed the gradient from behind the navigator.
+- [../app/(auth)/login.tsx](../app/(auth)/login.tsx#L1-L12), [signup.tsx](../app/(auth)/signup.tsx#L1-L17) — render the gradient within each auth route scene.
+
+**Summary:** Login and signup paint their gradient inside the navigator scenes, so the navigator's outer background cannot cover it.
+
+---
+
+## 2026-12-03 — Moderation compatibility with account deletion
+
+**Prompt:** "okay lests prep this branch so that it will be ready to merge after those three are merged first please"
+
+**Files changed:**
+- [Account deletion compatibility migration](../supabase/migrations/20261204000500_restricted_account_deletion.sql#L1-L61) — permits only the authenticated account-deletion flow during a write restriction.
+- [Account integration tests](../src/lib/db/account.int.test.ts#L1-L180) — verify restricted deletion, retained evidence, and denied bypasses.
+- [Privacy text](../src/features/legal/content.ts#L1-L120), [deletion confirmation](../src/features/profile/screens/DeleteAccountSection.tsx#L1-L60), and [moderation guidance](../knowledge/user-moderation.md#L1-L65) — disclose evidence retention and account-deletion behavior.
+- [Migration smoke test](../.github/workflows/ci.yml#L176-L186) — clears the private schema between clean reapplications.
+- Moderation migrations renumbered after the merged listing, account-deletion, and terms migrations.
+
+**Summary:** Integrates moderation with the merged schema and permits account deletion without opening other restricted writes.
+
+---
+
 ## 2026-12-03 — Moderation CLI and listing lock order
 
 **Prompt:** "lets fix deadlock and add command line interface for administration"
 
 **Files changed:**
-- [Lock-order migration](../supabase/migrations/20261203000400_fix_listing_moderation_lock_order.sql#L1-L50) and [listing integration tests](../src/lib/db/listingReports.int.test.ts#L1-L350) — lock the listing before its report and exercise deletion and decisions.
+- [Lock-order migration](../supabase/migrations/20261204000400_fix_listing_moderation_lock_order.sql#L1-L50) and [listing integration tests](../src/lib/db/listingReports.int.test.ts#L1-L350) — lock the listing before its report and exercise deletion and decisions.
 - [Admin CLI](../scripts/admin/index.ts#L1-L100), [menu](../scripts/admin/menu.ts#L1-L240), [CLI tests](../src/lib/db/adminCli.int.test.ts#L1-L110), and [package manifest](../package.json#L1-L85) — authenticated interactive administration and Node-compatible TypeScript execution.
 - [Listing](../src/lib/db/listingReportsCore.ts#L1-L190), [content](../src/lib/db/contentReportsCore.ts#L1-L220), and [user moderation](../src/lib/db/userModerationCore.ts#L1-L145) cores and their existing repository wrappers — share the typed database operations with the CLI.
 - [Administration guide](../knowledge/admin-cli.md#L1-L50), [listing guide](../knowledge/listing-moderation.md#L1-L65), and [user guide](../knowledge/user-moderation.md#L1-L60) — setup, safe operation, and limitations.
@@ -57,7 +84,7 @@ single-line tweaks, and doc-only changes are not logged.
 **Prompt:** "let's add banning utility for users, also a history of moderation actions taken against them so admins can see repeat offenders to decide bans"
 
 **Files changed:**
-- [User restriction migration](../supabase/migrations/20261203000300_user_write_restrictions.sql#L1-L260) — temporary and indefinite write restrictions, enforcement, subject attribution, backfill, and audit history.
+- [User restriction migration](../supabase/migrations/20261204000300_user_write_restrictions.sql#L1-L260) — temporary and indefinite write restrictions, enforcement, subject attribution, backfill, and audit history.
 - [User moderation repository](../src/lib/db/userModeration.ts#L1-L139), [database types](../src/types/database.ts#L1-L1290), [database barrel](../src/lib/db/index.ts#L105-L160), and existing [listing](../src/lib/db/listingReports.ts#L1-L150), [content](../src/lib/db/contentReports.ts#L1-L215), and [shared](../src/lib/db/moderationShared.ts#L1-L77) moderation repositories — typed admin and user operations.
 - [Integration tests](../src/lib/db/userModeration.int.test.ts#L1-L290), [test clients](../src/test/integration/clients.ts#L1-L150), and [local seed](../supabase/seed.sql#L212-L245) — exercise authorization, protected admins, enforcement, expiry, history, and concurrency.
 - [User moderation guide](../knowledge/user-moderation.md#L1-L50), [content](../knowledge/content-moderation.md#L1-L60), [listing](../knowledge/listing-moderation.md#L1-L60), [RLS](../knowledge/rls-patterns.md#L250-L290), [storage](../knowledge/storage.md#L1-L40), and [knowledge index](../knowledge/README.md#L1-L40) — document the restriction scope and rollout limitations.
@@ -71,7 +98,7 @@ single-line tweaks, and doc-only changes are not logged.
 **Prompt:** "okat let's do the same for messages, and board posts/comments"
 
 **Files changed:**
-- [Content moderation migration](../supabase/migrations/20261203000200_board_and_message_moderation.sql#L1-L425) — report snapshots, admin actions, visibility, private-message tombstones, and attachment retention.
+- [Content moderation migration](../supabase/migrations/20261204000200_board_and_message_moderation.sql#L1-L425) — report snapshots, admin actions, visibility, private-message tombstones, and attachment retention.
 - [Content reports repository](../src/lib/db/contentReports.ts#L1-L211), [shared moderation helpers](../src/lib/db/moderationShared.ts#L1-L77), [listing reports repository](../src/lib/db/listingReports.ts#L1-L210), [database barrel](../src/lib/db/index.ts#L105-L145), and [database types](../src/types/database.ts#L1-L1174) — typed operations and shared validation.
 - [Board posts repository](../src/lib/db/board_posts.ts#L1-L300) — excludes hidden content from feeds.
 - [Integration tests](../src/lib/db/contentReports.int.test.ts#L1-L436) and [coverage guard](../scripts/test/check-integration-coverage.js#L1-L80) — exercise authorization, privacy, retention, visibility, and concurrent decisions.
@@ -86,7 +113,7 @@ single-line tweaks, and doc-only changes are not logged.
 **Prompt:** "Let's start with backend changes only ... let's start with listings first. lets create the required migration and new database layer for reporting and admin actions on this ks/feature/reporting branch"
 
 **Files changed:**
-- [Listing moderation migration](../supabase/migrations/20261203000100_listing_moderation.sql#L1-L190) — report and audit tables, visibility, trusted admin decisions, and RLS.
+- [Listing moderation migration](../supabase/migrations/20261204000100_listing_moderation.sql#L1-L190) — report and audit tables, visibility, trusted admin decisions, and RLS.
 - [Listing reports repository](../src/lib/db/listingReports.ts#L1-L210), [database barrel](../src/lib/db/index.ts#L105-L125), and [database types](../src/types/database.ts#L456-L723) — typed reporting and moderation operations.
 - [Listings repository](../src/lib/db/listings.ts#L145-L175) — excludes hidden listings from the active feed.
 - [Integration tests](../src/lib/db/listingReports.int.test.ts#L1-L270), [test clients](../src/test/integration/clients.ts#L10-L25), and [local seed](../supabase/seed.sql#L212-L230) — exercise admin and denied actions using a local-only admin fixture.
@@ -94,6 +121,159 @@ single-line tweaks, and doc-only changes are not logged.
 - [Moderation guide](../knowledge/listing-moderation.md#L1-L55), [RLS patterns](../knowledge/rls-patterns.md#L260-L266), and [knowledge index](../knowledge/README.md#L28-L33) — document the workflow and security limitations.
 
 **Summary:** Adds manual listing reports, claim-based admin decisions, visibility controls, and an audit trail; other content types and UI remain future work.
+
+---
+
+## 2026-12-03 — Prototype 4 audit fixes: live probes, Sentry check, validation archive
+
+**Prompt:** "check my PR and audit it, give me a summary of whats wrong or needs changed", then "fix all issues and remove all placeholders in the readme ailog and more"
+
+**Files changed:**
+- [../functions/healthz.ts](../functions/healthz.ts), [../functions/readyz.ts](../functions/readyz.ts), [../functions/readyz.test.ts](../functions/readyz.test.ts) — liveness and readiness probes on Cloudflare Pages
+- [../src/lib/monitoring.ts](../src/lib/monitoring.ts), [../app/_layout.tsx](../app/_layout.tsx), [../src/lib/monitoring.test.ts](../src/lib/monitoring.test.ts) — `?sentry-test` smoke event
+- [../.github/workflows/deploy-web.yml](../.github/workflows/deploy-web.yml) — deploy `main` to Cloudflare Pages when the Cloudflare secrets exist
+- [../scripts/validation/run-all.sh](../scripts/validation/run-all.sh), [../docs/validation/](../docs/validation/) — run every test layer and archive the raw logs
+- [../README.md](../README.md), [../AI_USAGE_LOG.md](../AI_USAGE_LOG.md), [../docs/](../docs/) — placeholders filled, December features and PRs, corrected facts
+
+**Summary:** Closes the gaps the Prototype 4 audit found: the live site now has health
+probes, monitoring has a working smoke test, and the validation report is backed by
+archived raw logs.
+
+---
+
+## 2026-12-03 — Fix overlapping tab screens on web
+
+**Prompt:** "Investigate and fix a screen overlap issue in WUnified… components from previously visited screens appear to overlap with components from the currently selected screen when switching between bottom navigation tabs… do not simply hide the overlapping components with `zIndex` or `overflow: hidden`."
+
+**Files changed:**
+- [../app/(tabs)/_layout.tsx](../app/(tabs)/_layout.tsx#L1-L25) — L1–25: `enableScreens(true)` at module level, with a comment explaining why.
+
+**Summary:** On web `react-native-screens` is off, so the tab navigator keeps every visited tab stacked and relies on opaque scenes to hide them; the gradient's transparent scenes exposed them. Enabling screens makes inactive tabs `display: none`. Not verified in a running app (needs a signed-in Supabase session).
+
+---
+
+## 2026-12-03 — Static background gradient
+
+**Prompt:** "Analyze the existing WUnified codebase and implement a subtle, static gradient on the application background… aesthetics-only change."
+
+**Files changed:**
+- [../app/(tabs)/_layout.tsx](../app/(tabs)/_layout.tsx) — `Tabs` wrapped in `LinearGradient` (existing `backgroundGradient`); `sceneStyle` transparent.
+- [../app/(auth)/_layout.tsx](../app/(auth)/_layout.tsx) — `Stack` wrapped in the gradient; `contentStyle` transparent.
+- [../src/features/home/screens/HomeScreen.styles.ts](../src/features/home/screens/HomeScreen.styles.ts), [chat/screens/ChatScreen.styles.ts](../src/features/chat/screens/ChatScreen.styles.ts), [profile/screens/ProfileScreen.styles.ts](../src/features/profile/screens/ProfileScreen.styles.ts), [auth/screens/AuthScreen.styles.ts](../src/features/auth/screens/AuthScreen.styles.ts), [marketplace/screens/MarketplaceScreen.tsx](../src/features/marketplace/screens/MarketplaceScreen.tsx) — removed the opaque `backgroundColor` so the gradient shows through.
+
+**Summary:** The gradient already defined in `colors.ts` (used by Community) now sits behind the tab and auth navigators. No logic, navigation, or database changes.
+
+---
+
+## 2026-12-03 — Basket dropdown of saved listings
+
+**Prompt:** "implement a dropdown that appears when the user clicks the basket icon. The dropdown should display the user's saved marketplace listings, including each listing's image, title, and price. Clicking a listing should navigate to its existing details page." (no database, schema, or RLS changes)
+
+**Files changed:**
+- [../src/features/marketplace/components/SavedListingsDropdown.tsx](../src/features/marketplace/components/SavedListingsDropdown.tsx) — new dropdown with loading and empty states, outside-press close.
+- [../src/features/marketplace/screens/MarketplaceScreen.tsx](../src/features/marketplace/screens/MarketplaceScreen.tsx#L136-L142) — L136–142, L316–323: basket icon toggles the dropdown; selecting a row opens the existing details sheet.
+- [../src/features/marketplace/screens/MarketplaceScreen.test.tsx](../src/features/marketplace/screens/MarketplaceScreen.test.tsx) — new dropdown test; upload test clears the shared `loadListings` mock.
+
+**Summary:** The basket lists the session's favorited listings. Favorites are in-memory only (no persistence exists), so they reset on reload; persisting them needs a new table with RLS.
+## 2026-12-02 — Listing text limits and price index (FUNC-05, PERF-06)
+
+**Prompt:** "Continue with what I should work on next." Next core gap: enforce the Senior Design I listing limits (title 100, description 2,000 characters) and add the missing price index.
+
+**Files changed:**
+- [supabase/migrations/20261202000100_listing_text_limits.sql](../supabase/migrations/20261202000100_listing_text_limits.sql#L1-L8) — L1–8: check constraints on title and description length
+- [supabase/migrations/20261202000200_listing_price_index.sql](../supabase/migrations/20261202000200_listing_price_index.sql#L1-L4) — L1–4: `market_listings_price_idx`
+- [src/lib/db/listings.ts](../src/lib/db/listings.ts#L207-L218) — L207–218: repository rejects over-limit text with a clear VALIDATION message
+- [src/lib/db/listings.int.test.ts](../src/lib/db/listings.int.test.ts#L169-L204) — L169–204: integration tests for repository, database constraint, and exact-limit cases
+- [src/features/marketplace/listingForm.ts](../src/features/marketplace/listingForm.ts#L13-L50) — L13–50: limit constants and form validation messages
+- [src/features/marketplace/components/CreateListingForm.tsx](../src/features/marketplace/components/CreateListingForm.tsx#L99-L112) — L99–112: input `maxLength` from the shared constants
+
+**Summary:** Listing text limits are now enforced in the form, the repository, and the database, and price-range queries can use an index.
+
+---
+## 2026-12-03 — Account deletion (ETH-06)
+
+**Prompt:** "build what is next" (next unbuilt Senior Design I Must after the core feature gaps)
+
+**Files changed:**
+- [../supabase/migrations/20261203000100_delete_own_account.sql](../supabase/migrations/20261203000100_delete_own_account.sql#L1-L99) — L1–99: `delete_my_account()` RPC; `clubs.created_by` nullable, `ON DELETE SET NULL`; creator guard still blocks manual changes
+- [../src/lib/db/account.ts](../src/lib/db/account.ts#L1-L77) — L1–77: `deleteCurrentAccount()` collects owned file paths, then calls the RPC
+- [../src/lib/db/account.int.test.ts](../src/lib/db/account.int.test.ts#L1-L127) — L1–127: cascade, co-owned club survives, no re-login, creator guard, anon refused
+- [../src/features/profile/api.ts](../src/features/profile/api.ts#L106-L125) — L106–125: `deleteAccount()` deletes, removes files, signs out locally
+- [../src/features/profile/hooks.ts](../src/features/profile/hooks.ts#L101-L123) — L101–123: `useDeleteAccount()`
+- [../src/features/profile/screens/DeleteAccountSection.tsx](../src/features/profile/screens/DeleteAccountSection.tsx#L1-L123) — L1–123: two-step in-screen confirmation
+- [../src/features/profile/screens/ProfileScreen.tsx](../src/features/profile/screens/ProfileScreen.tsx#L150-L158) — L150–158 and [ProfileScreenSections.tsx](../src/features/profile/screens/ProfileScreenSections.tsx#L43) — `signOutButton` prop renamed `accountActions`
+- [../src/lib/db/clubs.ts](../src/lib/db/clubs.ts#L31), [../src/types/database.ts](../src/types/database.ts), [../src/lib/db/index.ts](../src/lib/db/index.ts) — nullable `createdBy`, RPC type, barrel export
+- Unit tests: [deleteAccount.test.ts](../src/features/profile/deleteAccount.test.ts), [hooks.test.tsx](../src/features/profile/hooks.test.tsx#L133-L160), [DeleteAccountSection.test.tsx](../src/features/profile/screens/DeleteAccountSection.test.tsx); docs: [../knowledge/auth-session-management.md](../knowledge/auth-session-management.md)
+
+**Summary:** Students can permanently delete their account from Profile. One RPC deletes the
+caller's auth user and everything that cascades from it; the app then removes their files
+and clears the local session.
+## 2026-12-03 — Terms and Privacy acceptance at sign-up (ETH-03/04)
+
+**Prompt:** "lets do 1 and 2" (1 = data summary plus Terms/Privacy acceptance at sign-up)
+
+**Files changed:**
+- [../supabase/migrations/20261203000200_record_terms_acceptance.sql](../supabase/migrations/20261203000200_record_terms_acceptance.sql) — `profiles.terms_version`/`terms_accepted_at`; the sign-up trigger records them
+- [../src/features/legal/](../src/features/legal/) — Terms of Use, Privacy Policy, data summary, `LegalDocumentScreen`; routes [../app/terms.tsx](../app/terms.tsx), [../app/privacy.tsx](../app/privacy.tsx)
+- [../src/features/auth/screens/SignupConsent.tsx](../src/features/auth/screens/SignupConsent.tsx) and [SignupScreen.tsx](../src/features/auth/screens/SignupScreen.tsx), [../app/(auth)/signup.tsx](<../app/(auth)/signup.tsx>) — summary, required checkbox, links; sends `terms_version`
+- [../src/types/database.ts](../src/types/database.ts) — new profile columns
+- Tests: [AuthScreens.test.tsx](../src/features/auth/screens/AuthScreens.test.tsx), [LegalDocumentScreen.test.tsx](../src/features/legal/screens/LegalDocumentScreen.test.tsx), [profiles.int.test.ts](../src/lib/db/profiles.int.test.ts), [../e2e/journeys.e2e.ts](../e2e/journeys.e2e.ts) (sign-up ticks the box); docs: [../knowledge/auth-session-management.md](../knowledge/auth-session-management.md)
+
+**Summary:** Sign-up now summarizes the data WUnified stores and requires agreeing to the
+Terms of Use and Privacy Policy; the database records which version was accepted and when.
+## 2026-12-03 — Session tokens in secure storage (SYS-07)
+
+**Prompt:** "lets do 1 and 2" (2 = move the session token from AsyncStorage to expo-secure-store)
+
+**Files changed:**
+- [../src/lib/secureSessionStorage.ts](../src/lib/secureSessionStorage.ts) — chunked SecureStore adapter and one-time move out of AsyncStorage; [sessionStorage.native.ts](../src/lib/sessionStorage.native.ts) / [sessionStorage.ts](../src/lib/sessionStorage.ts) pick it on phones and keep AsyncStorage on web and in Node
+- [../src/lib/supabase.ts](../src/lib/supabase.ts) — Supabase client uses the platform's `sessionStorage`
+- [../package.json](../package.json), [../package-lock.json](../package-lock.json), [../app.json](../app.json) — adds `expo-secure-store` (~58.0.3, official Expo package) and its config plugin
+- [../src/lib/sessionStorage.test.ts](../src/lib/sessionStorage.test.ts) — chunking, shrink, sign-out, interrupted write, migration, platform choice; docs: [../knowledge/auth-session-management.md](../knowledge/auth-session-management.md)
+
+**Summary:** On phones the login session now lives in the Keychain/Keystore instead of a
+plain-text file; existing sessions move over on first launch without signing anyone out.
+
+## 2026-12-02 — Delete your own posts and comments (FUNC-15)
+
+**Prompt:** "We need to start working on getting this app finished… we have to turn it in tomorrow at midnight." Chose the core feature gaps; this slice lets authors delete their own Community Board posts and comments.
+
+**Files changed:**
+- [src/lib/db/board_posts.ts](../src/lib/db/board_posts.ts#L415-L459) — L415–459: `deletePost`, `deleteComment`, and an owner-scoped delete helper; `NOT_FOUND` error code
+- [src/lib/db/board_posts.int.test.ts](../src/lib/db/board_posts.int.test.ts#L108-L160) — L108–160: integration tests for own delete, cascade, other users denied, signed-out
+- [src/features/home/api.ts](../src/features/home/api.ts#L74-L99) — L74–99: delete functions with best-effort photo cleanup
+- [src/features/home/hooks.ts](../src/features/home/hooks.ts#L196-L203) — L196–203: `useDeleteCommunityPost`, `useDeleteCommunityComment`
+- [src/features/home/components/CommunityBoardPostCard.tsx](../src/features/home/components/CommunityBoardPostCard.tsx#L66-L96) — L66–96: confirm-then-delete for the author's post and comments
+- [src/features/home/screens/HomeScreen.tsx](../src/features/home/screens/HomeScreen.tsx#L36-L40) — L36–40: passes the signed-in user and hides deleted posts
+
+**Summary:** Authors can now delete what they posted, using RLS delete policies that already existed but had no code path. Covered by API, component, screen, and integration tests.
+## 2026-12-02 — Edit and delete your own events (FUNC-02)
+
+**Prompt:** "Continue with what I should work on next." Next core gap after FUNC-14 and FUNC-15: organizers editing and deleting the events they created.
+
+**Files changed:**
+- [src/lib/db/events.ts](../src/lib/db/events.ts#L160-L219) — L160–219: `updateEvent`, `deleteEvent` (owner-scoped, `NOT_FOUND`); `createdBy` added to `EventDto`
+- [src/lib/db/events.int.test.ts](../src/lib/db/events.int.test.ts#L68-L126) — L68–126: integration tests for edit, delete with RSVP cascade, other users denied, signed-out
+- [src/features/community/events.api.ts](../src/features/community/events.api.ts#L49-L69) — L49–69: `updateCommunityEvent`, `deleteCommunityEvent`
+- [src/features/community/eventForm.ts](../src/features/community/eventForm.ts#L96-L123) — L96–123: `toEventFormValues` prefills the form in local time
+- [src/features/community/eventEdits.hooks.ts](../src/features/community/eventEdits.hooks.ts#L1-L93) — L1–93: `useOrganizerEventActions`
+- [src/features/community/components/CommunityEventCard.tsx](../src/features/community/components/CommunityEventCard.tsx#L45-L68) — L45–68: Edit/Delete for the organizer
+- [src/features/community/components/CreateCommunityEventForm.tsx](../src/features/community/components/CreateCommunityEventForm.tsx#L11-L29) — L11–29: `mode="edit"` with initial values
+- [src/features/community/screens/CommunityScreen.tsx](../src/features/community/screens/CommunityScreen.tsx#L285-L305) — L285–305: edit modal and delete confirmation
+
+**Summary:** Organizers can now fix or cancel their events, using RLS policies that already existed. Covered by form, API, screen, and integration tests.
+## 2026-12-03 — Marketplace price range filter (FUNC-06)
+
+**Prompt:** "Continue." Last of the agreed core gaps: Senior Design I's FUNC-06 requires filtering listings by price range as well as keyword and category.
+
+**Files changed:**
+- [src/features/marketplace/priceFilter.ts](../src/features/marketplace/priceFilter.ts#L1-L45) — L1–45: parse, match, and label a price range (pure)
+- [src/features/marketplace/priceFilter.test.ts](../src/features/marketplace/priceFilter.test.ts#L1-L62) — L1–62: unit tests for parsing, bounds, and labels
+- [src/features/marketplace/components/PriceRangeFilter.tsx](../src/features/marketplace/components/PriceRangeFilter.tsx#L1-L90) — L1–90: min/max inputs with Apply and Clear
+- [src/features/marketplace/screens/MarketplaceScreen.tsx](../src/features/marketplace/screens/MarketplaceScreen.tsx#L101-L105) — L101–105: price applied with the category filter; L244–256 active-range chip; L363–369 filter in the sort sheet
+- [src/features/marketplace/screens/MarketplaceScreen.test.tsx](../src/features/marketplace/screens/MarketplaceScreen.test.tsx) — filter, clear, and invalid-range screen tests
+
+**Summary:** Buyers can narrow the marketplace to a price range, with a visible chip to clear it. Checked on the web build against seeded data.
 
 ---
 

@@ -102,4 +102,47 @@ describe('MarketplaceScreen', () => {
     finishCreate(listing);
     await waitFor(() => expect(loadListings).toHaveBeenCalledTimes(2));
   });
+
+  it('filters listings by a price range and clears it from the chip', async () => {
+    jest
+      .mocked(loadListings)
+      .mockResolvedValue([
+        listing,
+        { ...listing, id: 'listing-2', title: 'Mini fridge', price: 60 },
+        { ...listing, id: 'listing-3', title: 'Free textbook', price: 0 },
+      ]);
+    const { getByLabelText, getByText, queryAllByLabelText, findAllByLabelText } =
+      renderMarketplaceScreen();
+    await findAllByLabelText('View Mini fridge');
+
+    fireEvent.press(getByLabelText('Sort listings'));
+    fireEvent.changeText(getByLabelText('Minimum price'), '10');
+    fireEvent.changeText(getByLabelText('Maximum price'), '$50');
+    fireEvent.press(getByLabelText('Apply price range'));
+
+    expect(queryAllByLabelText('View Mini fridge')).toHaveLength(0);
+    expect(queryAllByLabelText('View Free textbook')).toHaveLength(0);
+    expect(queryAllByLabelText('View Desk lamp').length).toBeGreaterThan(0);
+    expect(getByText('$10–$50 ✕')).toBeTruthy();
+
+    fireEvent.press(getByLabelText('Clear price filter, $10–$50'));
+
+    expect(queryAllByLabelText('View Mini fridge').length).toBeGreaterThan(0);
+    expect(queryAllByLabelText('View Free textbook').length).toBeGreaterThan(0);
+  });
+
+  it('keeps the sheet open and explains an invalid price range', async () => {
+    jest.mocked(loadListings).mockResolvedValue([listing]);
+    const { getByLabelText, findByText, queryByText, findAllByLabelText } =
+      renderMarketplaceScreen();
+    await findAllByLabelText('View Desk lamp');
+
+    fireEvent.press(getByLabelText('Sort listings'));
+    fireEvent.changeText(getByLabelText('Minimum price'), '50');
+    fireEvent.changeText(getByLabelText('Maximum price'), '10');
+    fireEvent.press(getByLabelText('Apply price range'));
+
+    expect(await findByText('The minimum price must not be above the maximum.')).toBeTruthy();
+    expect(queryByText(/✕/)).toBeNull();
+  });
 });

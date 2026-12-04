@@ -71,7 +71,7 @@ export type CreateBoardPostInput = Pick<BoardPostInsert, 'title' | 'body'> & {
 export type CreateBoardCommentInput = Pick<BoardCommentInsert, 'post_id' | 'body'>;
 
 export type BoardPostsRepositoryErrorCode =
-  'CONFIGURATION' | 'UNAUTHENTICATED' | 'VALIDATION' | 'PERMISSION' | 'DATABASE';
+  'CONFIGURATION' | 'UNAUTHENTICATED' | 'VALIDATION' | 'PERMISSION' | 'DATABASE' | 'NOT_FOUND';
 
 export class BoardPostsRepositoryError extends Error {
   readonly code: BoardPostsRepositoryErrorCode;
@@ -252,7 +252,7 @@ export class BoardPostsRepository {
     if (error || !data.user) {
       throw new BoardPostsRepositoryError(
         'UNAUTHENTICATED',
-        'You must be signed in to create board content.',
+        'You must be signed in to post, comment, or delete.',
         error ? { cause: error } : undefined,
       );
     }
@@ -413,6 +413,51 @@ export class BoardPostsRepository {
     const row = parseBoardCommentRow(data);
     const authors = await this.getAuthors([row.author_id]);
     return mapBoardComment(row, authors);
+  }
+
+  /**
+   * Deletes one of the signed-in user's own posts. Its comments go with it (the
+   * comments foreign key cascades).
+   * @throws BoardPostsRepositoryError NOT_FOUND when no post with that ID belongs to the user.
+   */
+  async deletePost(postId: string): Promise<void> {
+    await this.deleteOwned('board_posts', 'board post', postId);
+  }
+
+  /**
+   * Deletes one of the signed-in user's own comments.
+   * @throws BoardPostsRepositoryError NOT_FOUND when no comment with that ID belongs to the user.
+   */
+  async deleteComment(commentId: string): Promise<void> {
+    await this.deleteOwned('board_comments', 'board comment', commentId);
+  }
+
+  private async deleteOwned(
+    table: 'board_posts' | 'board_comments',
+    resource: 'board post' | 'board comment',
+    id: string,
+  ): Promise<void> {
+    if (!id.trim()) {
+      throw new BoardPostsRepositoryError('VALIDATION', `A ${resource} ID is required.`);
+    }
+
+    const authorId = await this.getCurrentUserId();
+    // The author filter mirrors the RLS delete policy. RLS hides other people's rows by
+    // matching nothing rather than erroring, so "no row" below covers both cases.
+    const { data, error } = await this.getClient()
+      .from(table)
+      .delete()
+      .eq('id', id)
+      .eq('author_id', authorId)
+      .select('id');
+    if (error) throw this.mapSupabaseError('delete', resource, error);
+
+    if (!data?.length) {
+      throw new BoardPostsRepositoryError(
+        'NOT_FOUND',
+        `That ${resource} was not found, or it is not yours to delete.`,
+      );
+    }
   }
 }
 

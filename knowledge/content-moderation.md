@@ -48,6 +48,7 @@ At report time, each existing reported chat-media object is pinned to the report
 a foreign key. Its owner cannot delete it through Supabase Storage while the report
 exists, even after the message is deleted or the report is dismissed. Files already
 missing when reported cannot be recovered; attempts to open them return a storage error.
+Snapshots, pinned attachments, and moderation records also survive account deletion.
 This does not protect against privileged deletion outside the Storage API or external
 backups. Direct writes to the evidence tables are denied to client roles.
 

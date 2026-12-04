@@ -33,9 +33,12 @@ Trusted server/service-role operations without an end-user JWT are outside this 
 GoTrue account operations such as password or email changes are also outside this rule.
 Writes already in flight when a restriction starts may complete.
 
-An active restriction blocks reporting and deletion as well as other writes. Users
-still need an external way to report abuse or request data deletion; establish one
-before deployment. Existing signed URLs may remain valid, and public content can be
+An active restriction blocks reporting and individual content deletion, but a user can
+still delete their own account. The deletion RPC authorizes only its current transaction
+and user through a private, client-inaccessible table; the original deletion function
+is also private. A failure rolls back the authorization together with the deletion.
+Users still need an external way to report abuse; establish one before deployment.
+Existing signed URLs may remain valid, and public content can be
 read without signing in. Restrictions do not retroactively hide a user's content or
 prevent them from creating a separate account.
 

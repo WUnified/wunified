@@ -64,6 +64,7 @@ export {
   type ClubPageOptions,
   type ClubsRepositoryErrorCode,
 } from './club_shared';
+export { deleteCurrentAccount, type OwnedFiles } from './account';
 export {
   fetchCurrentUserProfile,
   fetchProfileByUserId,
