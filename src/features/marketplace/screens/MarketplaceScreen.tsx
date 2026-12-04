@@ -25,6 +25,7 @@ import { CreateListingForm } from '../components/CreateListingForm';
 import { ListingPhotoGallery } from '../components/ListingPhotoGallery';
 import { MarketplaceListingCard } from '../components/MarketplaceListingCard';
 import { PriceRangeFilter } from '../components/PriceRangeFilter';
+import { SavedListingsDropdown } from '../components/SavedListingsDropdown';
 import { useCreateMarketplaceListing, useMarketplaceListings } from '../hooks';
 import {
   getMarketplaceCategoryLabel,
@@ -65,6 +66,7 @@ export function MarketplaceScreen() {
   const [sortMode, setSortMode] = useState<SortMode>('Recommended');
   const [priceRange, setPriceRange] = useState<PriceRange>(NO_PRICE_RANGE);
   const [isSortOpen, setIsSortOpen] = useState(false);
+  const [isSavedOpen, setIsSavedOpen] = useState(false);
   const [isCreateListingOpen, setIsCreateListingOpen] = useState(false);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [tappedListing, setTappedListing] = useState<MarketplaceListing | null>(null);
@@ -156,6 +158,15 @@ export function MarketplaceScreen() {
     return true;
   };
 
+  // Favorites live only in this screen's state (nothing persists them), so Saved
+  // lists those favorites that are among the loaded listings.
+  const savedListings = listings.filter((listing) => favoriteIds.includes(listing.id));
+
+  const openSavedListing = (listingId: string) => {
+    setIsSavedOpen(false);
+    setSelectedListing(listings.find((listing) => listing.id === listingId) ?? null);
+  };
+
   return (
     <View style={styles.page}>
       <ScrollView
@@ -198,6 +209,17 @@ export function MarketplaceScreen() {
               value={searchQuery}
             />
           </View>
+
+          {/* Its own button, so the header's last button stays free for My listings. */}
+          <Pressable
+            accessibilityLabel="Saved listings"
+            accessibilityRole="button"
+            accessibilityState={{ expanded: isSavedOpen }}
+            onPress={() => setIsSavedOpen((isOpen) => !isOpen)}
+            style={({ pressed }) => [styles.savedButton, pressed && styles.savedButtonPressed]}
+          >
+            <Text style={styles.savedIcon}>{favoriteIds.length > 0 ? '♥' : '♡'}</Text>
+          </Pressable>
 
           <IconButton
             accessibilityLabel="Shopping basket"
@@ -328,6 +350,15 @@ export function MarketplaceScreen() {
         )}
       </ScrollView>
 
+      {isSavedOpen ? (
+        <SavedListingsDropdown
+          listings={savedListings.map(toMarketplaceCardListing)}
+          loading={loading}
+          onClose={() => setIsSavedOpen(false)}
+          onSelectListing={openSavedListing}
+        />
+      ) : null}
+
       <Modal
         animationType="fade"
         onRequestClose={() => setIsSortOpen(false)}
@@ -454,6 +485,21 @@ export function MarketplaceScreen() {
 }
 
 const styles = StyleSheet.create({
+  // Same size as IconButton, with the listing cards' heart glyph.
+  savedButton: {
+    alignItems: 'center',
+    height: 44,
+    justifyContent: 'center',
+    width: 44,
+  },
+  savedButtonPressed: {
+    opacity: 0.8,
+  },
+  savedIcon: {
+    color: Colors.primary,
+    fontSize: 22,
+    lineHeight: 26,
+  },
   page: {
     flex: 1,
   },
