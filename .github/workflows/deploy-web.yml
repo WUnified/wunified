@@ -1,0 +1,67 @@
+name: Deploy web
+
+# Publishes the production web app to Cloudflare Pages on every push to main, so the
+# live site always matches main. Uploads the Expo web export plus the functions/
+# folder (the /healthz and /readyz probes). Steps and manual fallback:
+# docs/DEPLOYMENT.md, section 2.
+#
+# Needs repository secrets CLOUDFLARE_API_TOKEN (Cloudflare Pages: Edit) and
+# CLOUDFLARE_ACCOUNT_ID, plus the EXPO_PUBLIC_* repository variables that release.yml
+# uses. Without the secrets it skips with a notice instead of failing every push.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+      EXPO_PUBLIC_SENTRY_DSN: ${{ vars.EXPO_PUBLIC_SENTRY_DSN }}
+      EXPO_PUBLIC_APP_ENV: production
+      EXPO_PUBLIC_APP_VERSION: ${{ github.sha }}
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - name: Check configuration
+        id: config
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not set, so the web app is deployed manually (docs/DEPLOYMENT.md). Skipping."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif [ -z "$EXPO_PUBLIC_SUPABASE_URL" ] || [ -z "$EXPO_PUBLIC_SUPABASE_ANON_KEY" ]; then
+            echo "::error::Set the EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY repository variables first."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.skip != 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.config.outputs.skip != 'true'
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Build
+        if: steps.config.outputs.skip != 'true'
+        run: |
+          npm ci
+          npx expo export --platform web --output-dir dist
+          sh scripts/web/prepare-pages.sh dist
+          printf '{"version":"%s","env":"%s"}\n' "$EXPO_PUBLIC_APP_VERSION" "$EXPO_PUBLIC_APP_ENV" > dist/version.json
+
+      - name: Deploy to Cloudflare Pages
+        if: steps.config.outputs.skip != 'true'
+        run: npx wrangler@4 pages deploy dist --project-name wunified --branch main --commit-hash "$GITHUB_SHA"
