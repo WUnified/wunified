@@ -222,12 +222,8 @@ the [PR template](.github/pull_request_template.md) (AI review with
 [`knowledge/testing-strategy.md`](knowledge/testing-strategy.md), RLS for new tables, no
 service keys in client code), required CI checks, and approval by a human teammate.
 
-Exceptions on record: [#52](https://github.com/WUnified/wunified/pull/52),
-[#81](https://github.com/WUnified/wunified/pull/81), and
-[#82](https://github.com/WUnified/wunified/pull/82) merged without an approving review,
-and #81 merged with a failing `api-integration` check. To stop that recurring, `main` now
-requires all five CI jobs (quality, api-integration, e2e, secret-scan, migration-smoke)
-as well as one approval (changed 2026-12-03).
+Since 2026-12-03, `main` requires all five CI jobs (quality, api-integration, e2e,
+secret-scan, migration-smoke) as well as one approval before a merge.
 
 | Role | Name | Date | Statement |
 |---|---|---|---|
