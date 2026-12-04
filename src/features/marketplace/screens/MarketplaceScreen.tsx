@@ -136,15 +136,6 @@ export function MarketplaceScreen() {
     Alert.alert('Shopping basket', 'Your basket is empty.');
   };
 
-  // Favorites live only in this screen's state (nothing persists them), so Saved
-  // lists those favorites that are among the loaded listings.
-  const savedListings = listings.filter((listing) => favoriteIds.includes(listing.id));
-
-  const openSavedListing = (listingId: string) => {
-    setIsSavedOpen(false);
-    setSelectedListing(listings.find((listing) => listing.id === listingId) ?? null);
-  };
-
   const handleCreateListing = async (
     input: CreateMarketplaceListingInput,
     onImageUploadProgress?: (progress: ImageUploadProgress) => void,
@@ -157,6 +148,15 @@ export function MarketplaceScreen() {
     await reload();
     setIsCreateListingOpen(false);
     return true;
+  };
+
+  // Favorites live only in this screen's state (nothing persists them), so Saved
+  // lists those favorites that are among the loaded listings.
+  const savedListings = listings.filter((listing) => favoriteIds.includes(listing.id));
+
+  const openSavedListing = (listingId: string) => {
+    setIsSavedOpen(false);
+    setSelectedListing(listings.find((listing) => listing.id === listingId) ?? null);
   };
 
   return (
