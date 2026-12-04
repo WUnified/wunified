@@ -38,6 +38,73 @@ single-line tweaks, and doc-only changes are not logged.
 
 ---
 
+## 2026-12-03 — Personal data export (ETH-05)
+
+**Prompt:** "now start on next thing" (next unbuilt Senior Design I Must after account deletion)
+
+**Files changed:**
+- [../src/lib/db/accountExport.ts](../src/lib/db/accountExport.ts) — `exportCurrentUserData()`: the caller's own rows from nine tables, explicit columns
+- [../src/lib/db/accountExport.int.test.ts](../src/lib/db/accountExport.int.test.ts) — export matches the student's rows (archived listing included) and excludes other users' replies
+- [../src/features/profile/dataExport.ts](../src/features/profile/dataExport.ts) — file name, JSON formatting, web download vs. phone share sheet
+- [../src/features/profile/screens/DataExportButton.tsx](../src/features/profile/screens/DataExportButton.tsx) — button with loading and error states; added to [ProfileScreen.tsx](../src/features/profile/screens/ProfileScreen.tsx)
+- [../src/lib/db/index.ts](../src/lib/db/index.ts) — barrel export
+- Unit tests: [dataExport.test.ts](../src/features/profile/dataExport.test.ts), [DataExportButton.test.tsx](../src/features/profile/screens/DataExportButton.test.tsx); docs: [../knowledge/auth-session-management.md](../knowledge/auth-session-management.md)
+
+**Summary:** Students can download a JSON copy of their personal data from Profile, with no
+new dependency (browser download on web, system share sheet on phones).
+
+---
+
+---
+
+## 2026-12-02 — My listings screen (FUNC-14)
+
+**Prompt:** "We need to start working on getting this app finished… we have to turn it in tomorrow at midnight." Chose the core feature gaps, starting with the My Listings screen so sellers can mark items sold or remove them.
+
+**Files changed:**
+- [src/lib/db/listings.ts](../src/lib/db/listings.ts#L164-L207) — L164–207: `listMine()` loads the seller's own non-archived listings
+- [src/lib/db/listings.int.test.ts](../src/lib/db/listings.int.test.ts#L101-L135) — L101–135: integration tests for ownership, ordering, archived exclusion, signed-out
+- [src/features/marketplace/api.ts](../src/features/marketplace/api.ts#L51-L60) — L51–60: `loadMyListings()`
+- [src/features/marketplace/myListings.hooks.ts](../src/features/marketplace/myListings.hooks.ts#L1-L74) — L1–74: `useMyListings` (load, retry, sold/remove applied in place)
+- [src/features/marketplace/screens/MyListingsScreen.tsx](../src/features/marketplace/screens/MyListingsScreen.tsx#L1-L110) — L1–110: screen with confirm-before-remove, error, and empty states
+- [src/features/marketplace/components/MyListingRow.tsx](../src/features/marketplace/components/MyListingRow.tsx#L1-L154) — L1–154: listing row with status badge and actions
+- [app/listings/_layout.tsx](../app/listings/_layout.tsx#L1-L14), [app/listings/mine.tsx](../app/listings/mine.tsx#L1-L3) — signed-in guard and route
+- [src/features/marketplace/screens/MarketplaceScreen.tsx](../src/features/marketplace/screens/MarketplaceScreen.tsx#L188-L191) — L188–191: basket placeholder now opens My listings
+
+**Summary:** Sellers can now close out listings from the app, using the status API that previously had no UI. Covered by screen, API, and integration tests.
+
+---
+
+---
+
+## 2026-12-03 — Nightly database backup and restore drill (INTEG-09)
+
+**Prompt:** "start next" (the nightly backup job, next unbuilt Senior Design I item)
+
+**Files changed:**
+- [../.github/workflows/db-backup.yml](../.github/workflows/db-backup.yml) — nightly cron + manual run: dump, encrypt with gpg, 30-day artifact; skips until `SUPABASE_DB_URL` is set
+- [../scripts/db/backup.sh](../scripts/db/backup.sh) — data-only dump of `public` plus `auth.users`/`auth.identities`
+- [../scripts/db/restore.sh](../scripts/db/restore.sh) — one-transaction restore into a migrated database
+- [../scripts/db/drill.js](../scripts/db/drill.js) and [../package.json](../package.json) — `npm run db:drill` restores into a throwaway stack and compares row counts
+- [../knowledge/backups.md](../knowledge/backups.md), [../knowledge/README.md](../knowledge/README.md) — setup, restore steps, drill results
+
+**Summary:** The free plan has no managed backups, so a GitHub Actions job keeps encrypted
+nightly dumps for 30 days. The restore drill passed (15 tables, all counts matched).
+
+## 2026-11-05 — Playwright journeys on every PR
+
+**Prompt:** "Add a Playwright suite covering the critical journeys, running on every PR, as the honeycomb's top layer. Keep changed files to a minimum."
+
+**Files changed:**
+- [../e2e/journeys.e2e.ts](../e2e/journeys.e2e.ts) and [../playwright.config.ts](../playwright.config.ts) — eighteen journeys across every user-facing area, in Chromium; adds `@playwright/test` because only a browser exercises routing, redirects, and the web build.
+- [../scripts/test/stack.js](../scripts/test/stack.js), [run-e2e.js](../scripts/test/run-e2e.js), [serve-web.js](../scripts/test/serve-web.js), [run-integration.js](../scripts/test/run-integration.js) — the throwaway stack is now shared by both runners.
+- [../.github/workflows/ci.yml](../.github/workflows/ci.yml) — new `e2e` job.
+- [../knowledge/testing-strategy.md](../knowledge/testing-strategy.md), [../ai/skills/test-agent.md](../ai/skills/test-agent.md), [../README.md](../README.md), [../CONTRIBUTING.md](../CONTRIBUTING.md) — how to run and write these.
+
+**Summary:** End-to-end tests now prove UI-to-backend wiring on every PR, so the separate flow-test layer that was tried is not needed.
+
+---
+
 ## 2026-12-03 — UI fixes: real data instead of placeholders (review issues #1–#3)
 
 **Prompt:** "lets start, walk me through this to make this process easy for me" → fix everything from the UI review "in the least amount of PRs needed"; Home should use "Real data" (this PR is the "feels fake" group)
@@ -50,6 +117,74 @@ single-line tweaks, and doc-only changes are not logged.
 - Barrel exports in chat, clubs, community; tests for each, including `profileSummary.int.test.ts` and a board comment-count integration test; docs: [../knowledge/home-dashboard.md](../knowledge/home-dashboard.md)
 
 **Summary:** Replaces the hard-coded Home sections, Profile zeros, and empty comment toggles with real data from existing tables.
+
+---
+
+---
+
+## 2026-12-03 — UI fixes: things that looked broken (review issues #4–#8)
+
+**Prompt:** "lets start, walk me through this to make this process easy for me" → fix everything from the UI review "in the least amount of PRs needed" (this PR is the "looks broken" group)
+
+**Files changed:**
+- [../src/lib/formatPrice.ts](../src/lib/formatPrice.ts) — one price format ("$48.50", "$1,200", "Free") replacing three copies of a plain dollar-sign helper in Marketplace and Chat
+- [../src/features/marketplace/components/ListingCardPhotos.tsx](../src/features/marketplace/components/ListingCardPhotos.tsx), [ListingPhotoGallery.tsx](../src/features/marketplace/components/ListingPhotoGallery.tsx) — square filled card photos; tap a detail photo to view it whole, full screen
+- [../src/components/PhotoViewer.tsx](../src/components/PhotoViewer.tsx) — moved from `chat/components/ChatMediaViewer.tsx` so Marketplace and Chat share it
+- [../src/features/home/screens/HomeScreen.tsx](../src/features/home/screens/HomeScreen.tsx), [../src/features/community/screens/CommunityScreen.tsx](../src/features/community/screens/CommunityScreen.tsx) — scroll clear of the floating tab bar
+- [../src/features/community/eventFilters.ts](../src/features/community/eventFilters.ts) — `splitUpcomingAndPast`; Community shows Upcoming then Past sections
+- [../src/components/DateTimeField.tsx](../src/components/DateTimeField.tsx), [DateTimeField.web.tsx](../src/components/DateTimeField.web.tsx), [dateTimeValues.ts](../src/components/dateTimeValues.ts) — tap-to-pick date and time fields in the event form; adds `@react-native-community/datetimepicker` (user approved)
+- Tests for each; docs: [../knowledge/community-events.md](../knowledge/community-events.md), [../knowledge/storage.md](../knowledge/storage.md)
+
+**Summary:** Fixes the five "looks broken" items from the UI review: prices, letterboxed photos, content under the tab bar, past events listed first, and typed dates.
+
+---
+
+---
+
+## 2026-12-03 — UI polish: no repeats, compact calendar, tidier Profile (review issues #9, #11, #12)
+
+**Prompt:** "lets start, walk me through this to make this process easy for me" → fix everything from the UI review "in the least amount of PRs needed" (this PR is the polish group; the user chose to keep the icon-only tab bar, #10)
+
+**Files changed:**
+- [../src/features/marketplace/screens/MarketplaceScreen.tsx](../src/features/marketplace/screens/MarketplaceScreen.tsx) — while browsing, the grid ("More listings") skips the Recently listed items; the test file now clears mocks between tests
+- [../src/features/community/components/CommunityEventsCalendar.tsx](../src/features/community/components/CommunityEventsCalendar.tsx) — collapsed week view with Show month; week-by-week arrows
+- [../src/features/community/screens/CommunityScreen.styles.ts](../src/features/community/screens/CommunityScreen.styles.ts) — event section headings match Home and Marketplace
+- [../src/features/profile/screens/ProfileScreenSections.tsx](../src/features/profile/screens/ProfileScreenSections.tsx) — drops the username row that repeated the handle under the name
+- Tests: [CommunityEventsCalendar.test.tsx](../src/features/community/components/CommunityEventsCalendar.test.tsx), [MarketplaceScreen.test.tsx](../src/features/marketplace/screens/MarketplaceScreen.test.tsx); docs: [../knowledge/community-events.md](../knowledge/community-events.md), [../knowledge/marketplace-ranking.md](../knowledge/marketplace-ranking.md)
+
+**Summary:** Small consistency fixes from the UI review so the first screen of each tab shows content, not repeats or a month grid.
+
+## 2026-12-03 — UI fixes: things that looked broken (review issues #4–#8)
+
+**Prompt:** "lets start, walk me through this to make this process easy for me" → fix everything from the UI review "in the least amount of PRs needed" (this PR is the "looks broken" group)
+
+**Files changed:**
+- [../src/lib/formatPrice.ts](../src/lib/formatPrice.ts) — one price format ("$48.50", "$1,200", "Free") replacing three copies of a plain dollar-sign helper in Marketplace and Chat
+- [../src/features/marketplace/components/ListingCardPhotos.tsx](../src/features/marketplace/components/ListingCardPhotos.tsx), [ListingPhotoGallery.tsx](../src/features/marketplace/components/ListingPhotoGallery.tsx) — square filled card photos; tap a detail photo to view it whole, full screen
+- [../src/components/PhotoViewer.tsx](../src/components/PhotoViewer.tsx) — moved from `chat/components/ChatMediaViewer.tsx` so Marketplace and Chat share it
+- [../src/features/home/screens/HomeScreen.tsx](../src/features/home/screens/HomeScreen.tsx), [../src/features/community/screens/CommunityScreen.tsx](../src/features/community/screens/CommunityScreen.tsx) — scroll clear of the floating tab bar
+- [../src/features/community/eventFilters.ts](../src/features/community/eventFilters.ts) — `splitUpcomingAndPast`; Community shows Upcoming then Past sections
+- [../src/components/DateTimeField.tsx](../src/components/DateTimeField.tsx), [DateTimeField.web.tsx](../src/components/DateTimeField.web.tsx), [dateTimeValues.ts](../src/components/dateTimeValues.ts) — tap-to-pick date and time fields in the event form; adds `@react-native-community/datetimepicker` (user approved)
+- Tests for each; docs: [../knowledge/community-events.md](../knowledge/community-events.md), [../knowledge/storage.md](../knowledge/storage.md)
+
+**Summary:** Fixes the five "looks broken" items from the UI review: prices, letterboxed photos, content under the tab bar, past events listed first, and typed dates.
+
+---
+
+---
+
+## 2026-12-03 — Unit coverage to 86% (SYS-08)
+
+**Prompt:** "yes continue while we wait" (raise unit coverage to the 85% SYS-08 target)
+
+**Files changed:**
+- [../src/features/chat/api.test.ts](../src/features/chat/api.test.ts) — every chat wrapper's pass-through and error context, plus photo-send cleanup
+- [../src/features/chat/screens/ConversationScreen.test.tsx](../src/features/chat/screens/ConversationScreen.test.tsx) — new: load, retry, send text/photos, send failure, back navigation
+- [../src/features/profile/screens/ProfileScreen.test.tsx](../src/features/profile/screens/ProfileScreen.test.tsx) — new: loading, errors, edit/save/cancel, photo change
+- [../src/features/clubs/api.test.ts](../src/features/clubs/api.test.ts) — remaining wrappers and the club image flow
+- [../knowledge/testing-strategy.md](../knowledge/testing-strategy.md) — records the SYS-08 target and result
+
+**Summary:** Tests only, no product code changed. Unit line coverage went from 78.1% to 86.0% (420 tests).
 
 ---
 
