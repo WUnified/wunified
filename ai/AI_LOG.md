@@ -38,6 +38,18 @@ single-line tweaks, and doc-only changes are not logged.
 
 ---
 
+## 2026-12-04 — Render gradient within auth scenes
+
+**Prompt:** "Fix the code for only this review comment: render the gradient inside each auth scene."
+
+**Files changed:**
+- [../app/(auth)/_layout.tsx](../app/(auth)/_layout.tsx#L1-L13) — removed the gradient from behind the navigator.
+- [../app/(auth)/login.tsx](../app/(auth)/login.tsx#L1-L12), [signup.tsx](../app/(auth)/signup.tsx#L1-L17) — render the gradient within each auth route scene.
+
+**Summary:** Login and signup paint their gradient inside the navigator scenes, so the navigator's outer background cannot cover it.
+
+---
+
 ## 2026-12-03 — Fix overlapping tab screens on web
 
 **Prompt:** "Investigate and fix a screen overlap issue in WUnified… components from previously visited screens appear to overlap with components from the currently selected screen when switching between bottom navigation tabs… do not simply hide the overlapping components with `zIndex` or `overflow: hidden`."
