@@ -72,6 +72,7 @@ export const styles = StyleSheet.create({
     borderTopColor: Colors.border,
     borderTopWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
+    justifyContent: 'space-between',
     marginTop: 14,
     paddingTop: 10,
   },
@@ -114,6 +115,15 @@ export const styles = StyleSheet.create({
   },
   commentRow: {
     marginBottom: 10,
+  },
+  commentHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  deleteActionText: {
+    ...Typography.caption,
+    color: Colors.danger,
   },
   commentAuthor: {
     ...Typography.caption,

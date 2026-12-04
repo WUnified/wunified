@@ -71,3 +71,29 @@ export async function createCommunityComment(
     throw new Error(`Failed to create community comment: ${message}`, { cause: error });
   }
 }
+
+export async function deleteCommunityPost(post: CommunityPost): Promise<void> {
+  try {
+    await boardPostsRepository.deletePost(post.id);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to delete the post.';
+    throw new Error(`Failed to delete community post: ${message}`, { cause: error });
+  }
+  // The post is already gone, so a failed photo cleanup must not report the delete as
+  // failed; leftover files only cost storage.
+  await storageRepository
+    .remove(
+      'post-images',
+      post.images.map((image) => image.path),
+    )
+    .catch(() => undefined);
+}
+
+export async function deleteCommunityComment(commentId: string): Promise<void> {
+  try {
+    await boardPostsRepository.deleteComment(commentId);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to delete the comment.';
+    throw new Error(`Failed to delete community comment: ${message}`, { cause: error });
+  }
+}

@@ -455,7 +455,6 @@ export function MarketplaceScreen() {
 
 const styles = StyleSheet.create({
   page: {
-    backgroundColor: Colors.background,
     flex: 1,
   },
   content: {
