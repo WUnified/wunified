@@ -99,6 +99,24 @@ single-line tweaks, and doc-only changes are not logged.
 **Summary:** Listing text limits are now enforced in the form, the repository, and the database, and price-range queries can use an index.
 
 ---
+## 2026-12-03 — Account deletion (ETH-06)
+
+**Prompt:** "build what is next" (next unbuilt Senior Design I Must after the core feature gaps)
+
+**Files changed:**
+- [../supabase/migrations/20261203000100_delete_own_account.sql](../supabase/migrations/20261203000100_delete_own_account.sql#L1-L99) — L1–99: `delete_my_account()` RPC; `clubs.created_by` nullable, `ON DELETE SET NULL`; creator guard still blocks manual changes
+- [../src/lib/db/account.ts](../src/lib/db/account.ts#L1-L77) — L1–77: `deleteCurrentAccount()` collects owned file paths, then calls the RPC
+- [../src/lib/db/account.int.test.ts](../src/lib/db/account.int.test.ts#L1-L127) — L1–127: cascade, co-owned club survives, no re-login, creator guard, anon refused
+- [../src/features/profile/api.ts](../src/features/profile/api.ts#L106-L125) — L106–125: `deleteAccount()` deletes, removes files, signs out locally
+- [../src/features/profile/hooks.ts](../src/features/profile/hooks.ts#L101-L123) — L101–123: `useDeleteAccount()`
+- [../src/features/profile/screens/DeleteAccountSection.tsx](../src/features/profile/screens/DeleteAccountSection.tsx#L1-L123) — L1–123: two-step in-screen confirmation
+- [../src/features/profile/screens/ProfileScreen.tsx](../src/features/profile/screens/ProfileScreen.tsx#L150-L158) — L150–158 and [ProfileScreenSections.tsx](../src/features/profile/screens/ProfileScreenSections.tsx#L43) — `signOutButton` prop renamed `accountActions`
+- [../src/lib/db/clubs.ts](../src/lib/db/clubs.ts#L31), [../src/types/database.ts](../src/types/database.ts), [../src/lib/db/index.ts](../src/lib/db/index.ts) — nullable `createdBy`, RPC type, barrel export
+- Unit tests: [deleteAccount.test.ts](../src/features/profile/deleteAccount.test.ts), [hooks.test.tsx](../src/features/profile/hooks.test.tsx#L133-L160), [DeleteAccountSection.test.tsx](../src/features/profile/screens/DeleteAccountSection.test.tsx); docs: [../knowledge/auth-session-management.md](../knowledge/auth-session-management.md)
+
+**Summary:** Students can permanently delete their account from Profile. One RPC deletes the
+caller's auth user and everything that cascades from it; the app then removes their files
+and clears the local session.
 
 ## 2026-11-05 — Playwright journeys on every PR
 
