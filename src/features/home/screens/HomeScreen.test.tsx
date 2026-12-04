@@ -1,11 +1,16 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+import type { AlertButton } from 'react-native';
 
+import { useHomeDashboard } from '../dashboard.hooks';
 import {
   useCommunityComments,
   useCommunityPosts,
   useCreateCommunityComment,
   useCreateCommunityPost,
+  useDeleteCommunityComment,
+  useDeleteCommunityPost,
 } from '../hooks';
 import type {
   CommunityComment,
@@ -14,7 +19,6 @@ import type {
   CreateCommunityPostInput,
 } from '../types';
 import { HomeScreen } from './HomeScreen';
-import { useHomeDashboard } from '../dashboard.hooks';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
@@ -24,6 +28,8 @@ jest.mock('../hooks', () => ({
   useCommunityPosts: jest.fn(),
   useCreateCommunityComment: jest.fn(),
   useCreateCommunityPost: jest.fn(),
+  useDeleteCommunityComment: jest.fn(),
+  useDeleteCommunityPost: jest.fn(),
 }));
 
 const dashboard = {
@@ -61,6 +67,15 @@ const dashboard = {
   reload: jest.fn(() => Promise.resolve()),
 };
 
+let mockSignedInUserId = 'user-1';
+jest.mock('../../auth', () => ({
+  useSession: () => ({ session: { user: { id: mockSignedInUserId } } }),
+}));
+
+const submitDeletePost = jest
+  .fn<(input: CommunityPost) => Promise<void | null>>()
+  .mockResolvedValue(undefined);
+
 const loadMore = jest.fn<() => Promise<void>>().mockResolvedValue(undefined);
 const reload = jest.fn<() => Promise<void>>().mockResolvedValue(undefined);
 const submitPost = jest
@@ -88,6 +103,19 @@ describe('HomeScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.mocked(useHomeDashboard).mockReturnValue(dashboard);
+    mockSignedInUserId = 'user-1';
+    jest.mocked(useDeleteCommunityPost).mockReturnValue({
+      saving: false,
+      success: false,
+      error: null,
+      submit: submitDeletePost,
+    });
+    jest.mocked(useDeleteCommunityComment).mockReturnValue({
+      saving: false,
+      success: false,
+      error: null,
+      submit: jest.fn<(input: string) => Promise<void | null>>().mockResolvedValue(undefined),
+    });
     jest.mocked(useCommunityPosts).mockReturnValue({
       posts: [post],
       loading: false,
@@ -252,5 +280,28 @@ describe('HomeScreen', () => {
     expect(screen.getByText('Network unavailable')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets the author delete their own post after confirming', async () => {
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    render(<HomeScreen />);
+
+    fireEvent.press(screen.getByLabelText('Delete post'));
+    const buttons: AlertButton[] = alertSpy.mock.calls.at(-1)?.[2] ?? [];
+    const confirm = buttons.find((button) => button.text === 'Delete')?.onPress;
+    await act(() => {
+      confirm?.();
+      return Promise.resolve();
+    });
+
+    expect(submitDeletePost).toHaveBeenCalledWith(post);
+    expect(screen.queryByText(post.title)).toBeNull();
+  });
+
+  it("does not offer Delete on someone else's post", () => {
+    mockSignedInUserId = 'user-2';
+    render(<HomeScreen />);
+
+    expect(screen.queryByLabelText('Delete post')).toBeNull();
   });
 });

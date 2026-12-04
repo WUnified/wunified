@@ -49,4 +49,27 @@ describe('listing form validation', () => {
   it('allows an empty optional condition', () => {
     expect(toCreateListingInput({ ...validValues, condition: '  ' })?.condition).toBeNull();
   });
+
+  it('rejects a title over 100 characters and a description over 2,000', () => {
+    const errors = validateListingForm({
+      ...validValues,
+      title: 'a'.repeat(101),
+      description: 'b'.repeat(2001),
+    });
+
+    expect(errors).toEqual({
+      title: 'Keep the title to 100 characters or fewer.',
+      description: 'Keep the description to 2,000 characters or fewer.',
+    });
+  });
+
+  it('accepts text exactly at the limits, ignoring surrounding spaces', () => {
+    const errors = validateListingForm({
+      ...validValues,
+      title: `  ${'a'.repeat(100)}  `,
+      description: ` ${'b'.repeat(2000)} `,
+    });
+
+    expect(errors).toEqual({});
+  });
 });

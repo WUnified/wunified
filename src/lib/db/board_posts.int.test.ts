@@ -118,6 +118,59 @@ describe('BoardPostsRepository against the local stack', () => {
     });
   });
 
+  describe('deleting', () => {
+    async function createPost(repository: BoardPostsRepository) {
+      return repository.createPost({
+        title: `Delete me ${uniqueSuffix()}`,
+        body: 'Created by an API integration test.',
+      });
+    }
+
+    it("deletes the author's own post along with its comments", async () => {
+      const mayaRepository = new BoardPostsRepository(maya);
+      const post = await createPost(mayaRepository);
+      await new BoardPostsRepository(jordan).createComment({ post_id: post.id, body: 'Nice' });
+
+      await mayaRepository.deletePost(post.id);
+
+      const { items } = await mayaRepository.listPosts({ pageSize: 50 });
+      expect(items.map((item) => item.id)).not.toContain(post.id);
+      const comments = await mayaRepository.listComments(post.id);
+      expect(comments.items).toEqual([]);
+    });
+
+    it("reports another user's post as NOT_FOUND and keeps it", async () => {
+      const post = await createPost(new BoardPostsRepository(maya));
+
+      await expect(new BoardPostsRepository(jordan).deletePost(post.id)).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      });
+
+      const { items } = await new BoardPostsRepository(maya).listPosts({ pageSize: 50 });
+      expect(items.map((item) => item.id)).toContain(post.id);
+    });
+
+    it("deletes the author's own comment and nobody else's", async () => {
+      const post = await createPost(new BoardPostsRepository(maya));
+      const jordanRepository = new BoardPostsRepository(jordan);
+      const comment = await jordanRepository.createComment({ post_id: post.id, body: 'Mine' });
+
+      await expect(new BoardPostsRepository(maya).deleteComment(comment.id)).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      });
+      await jordanRepository.deleteComment(comment.id);
+
+      const { items } = await jordanRepository.listComments(post.id);
+      expect(items.map((item) => item.id)).not.toContain(comment.id);
+    });
+
+    it('rejects a signed-out user', async () => {
+      await expect(
+        new BoardPostsRepository(createAnonClient()).deletePost(SEED.boardPosts.mayaStudyGroup),
+      ).rejects.toMatchObject({ code: 'UNAUTHENTICATED' });
+    });
+  });
+
   describe('row-level security', () => {
     it('blocks posting as another user', async () => {
       const { error } = await maya

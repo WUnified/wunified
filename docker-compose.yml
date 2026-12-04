@@ -227,6 +227,32 @@ services:
     stdin_open: true
     tty: true
 
+  # The release image (root Dockerfile) against this local backend: the whole app,
+  # production build, no hosted services. Opt-in so `docker compose up` keeps the
+  # hot-reload dev server:  docker compose --profile prod up --build app
+  # Then open http://localhost:8080 (probes: /healthz, /readyz).
+  app:
+    profiles: ['prod']
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        EXPO_PUBLIC_SUPABASE_URL: ${EXPO_PUBLIC_SUPABASE_URL:-http://localhost:54321}
+        EXPO_PUBLIC_SUPABASE_ANON_KEY: ${EXPO_PUBLIC_SUPABASE_ANON_KEY:?set EXPO_PUBLIC_SUPABASE_ANON_KEY in .env (copy .env.example)}
+        EXPO_PUBLIC_APP_ENV: local
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      gateway:
+        condition: service_healthy
+    ports:
+      - '${APP_HOST_PORT:-8080}:8080'
+    environment:
+      # Inside the compose network the backend is the gateway service.
+      SUPABASE_HEALTH_URL: http://gateway/auth/v1/health
+      SUPABASE_ANON_KEY: ${EXPO_PUBLIC_SUPABASE_ANON_KEY}
+
   # Opt-in DB browser: `docker compose --profile studio up`. Not part of the
   # default stack, so a stale studio tag never blocks `docker compose up`.
   meta:

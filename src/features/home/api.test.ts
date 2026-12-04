@@ -1,8 +1,14 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
-import { createCommunityComment, createCommunityPost, loadCommunityPosts } from './api';
+import {
+  createCommunityComment,
+  createCommunityPost,
+  deleteCommunityComment,
+  deleteCommunityPost,
+  loadCommunityPosts,
+} from './api';
 import type { CommunityComment, CommunityPost } from './types';
-import { boardPostsRepository } from '../../lib/db';
+import { boardPostsRepository, storageRepository } from '../../lib/db';
 
 jest.mock('../../lib/db', () => ({
   boardPostsRepository: {
@@ -10,10 +16,14 @@ jest.mock('../../lib/db', () => ({
     listComments: jest.fn(),
     createPost: jest.fn(),
     createComment: jest.fn(),
+    deletePost: jest.fn(),
+    deleteComment: jest.fn(),
   },
+  storageRepository: { remove: jest.fn() },
 }));
 
 const repository = jest.mocked(boardPostsRepository);
+const storage = jest.mocked(storageRepository);
 
 const post: CommunityPost = {
   id: 'post-1',
@@ -76,5 +86,43 @@ describe('community API', () => {
     await expect(loadCommunityPosts()).rejects.toThrow(
       'Failed to load community posts: network unavailable',
     );
+  });
+
+  it('deletes a post and cleans up its photos', async () => {
+    repository.deletePost.mockResolvedValue(undefined);
+    storage.remove.mockResolvedValue(undefined);
+    const withPhoto: CommunityPost = {
+      ...post,
+      images: [{ path: 'user-1/post-1/a.jpg', contentType: 'image/jpeg' }],
+    };
+
+    await deleteCommunityPost(withPhoto);
+
+    expect(repository.deletePost.mock.calls).toEqual([['post-1']]);
+    expect(storage.remove.mock.calls).toEqual([['post-images', ['user-1/post-1/a.jpg']]]);
+  });
+
+  it('still reports a post as deleted when photo cleanup fails', async () => {
+    repository.deletePost.mockResolvedValue(undefined);
+    storage.remove.mockRejectedValue(new Error('storage down'));
+
+    await expect(deleteCommunityPost(post)).resolves.toBeUndefined();
+  });
+
+  it('names the operation when a delete fails and keeps the photos', async () => {
+    repository.deletePost.mockRejectedValue(new Error('not yours to delete'));
+
+    await expect(deleteCommunityPost(post)).rejects.toThrow(
+      'Failed to delete community post: not yours to delete',
+    );
+    expect(storage.remove.mock.calls).toEqual([]);
+  });
+
+  it('deletes a comment by ID', async () => {
+    repository.deleteComment.mockResolvedValue(undefined);
+
+    await deleteCommunityComment('comment-1');
+
+    expect(repository.deleteComment.mock.calls).toEqual([['comment-1']]);
   });
 });
