@@ -12,11 +12,13 @@ pure builders in `dashboard.ts` shape them:
 | Section | Source | Rules |
 |---|---|---|
 | Notifications | `loadChats()` + `loadCommunityEvents()` | Unread chats, newest first ("3 new messages from Kevin"), then events the student is **going** to within 7 days. There is no notifications table; these are derived. Tapping one opens the chat, or Community for an event. The bell's dot shows only when something is unread. |
+| Discover clubs | `useClubs({ pageSize: 8 })` | A horizontal preview below Notifications; View all opens the searchable directory, and cards open club profiles. |
 | Upcoming events | `loadCommunityEvents()` | Next 5 events that haven't ended, soonest first, labeled "You're going" when RSVP'd. |
-| Your clubs | `loadMyMemberships()` | Pending requests first, then clubs the student owns, then the rest by name; suspended memberships are hidden. |
+| Your clubs | `loadMyMemberships()` | Pending requests first, then clubs the student owns, then the rest by name; suspended memberships are hidden. Rows open the corresponding club profile. |
 
 One failing source empties only its own section and shows "Some of Home couldn't load.
 Pull down to try again." Pull-to-refresh reloads both the dashboard and the board.
+The dashboard and Discover preview also reload on returning to Home from a club screen.
 
 **Demo data:** seed events are relative to the time the database was seeded. A local
 database seeded weeks ago has only past events, so "Upcoming events" is empty until

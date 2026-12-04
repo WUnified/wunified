@@ -12,7 +12,8 @@ truth for the schema is `supabase/migrations/20260909000300_create_core_tables.s
 |---|---|---|
 | Adapter | `src/lib/db/clubs.ts`, `club_memberships.ts`, `club_shared.ts` | The only code that queries `clubs`, `club_memberships` and the `public_profiles` identity join. Returns camelCase DTOs. |
 | Feature API | `src/features/clubs/api.ts`, `types.ts` | Narrows `role`/`status` to unions and wraps errors as `Failed to <action>: …`. |
-| Hooks | `src/features/clubs/hooks.ts` + `useClub*.ts` | Loading, error, paging and mutation state. No screens yet. |
+| Hooks | `src/features/clubs/hooks.ts` + `useClub*.ts` | Loading, error, paging and mutation state. |
+| UI | `app/clubs/`, `src/features/clubs/screens/`, `components/` | Signed-in directory, club profile, creation and role-gated management. |
 
 `ClubsRepositoryError` (codes `CONFIGURATION`, `UNAUTHENTICATED`, `VALIDATION`,
 `PERMISSION`, `DATABASE`, `NOT_FOUND`) is shared by both repositories. Postgres `42501`
@@ -102,9 +103,18 @@ from a previous key is hidden if the new load fails. A failed same-key reload pr
 the last successful data. Mutation hooks return `null` on failure and expose `error`; a
 second submit while one is in flight is ignored.
 
+## Club UI
+
+Home's Discover clubs carousel opens a searchable, paginated directory or a club profile;
+Your clubs opens the corresponding profile. The directory also offers club creation.
+Profiles show the caller's membership state and provide join requests, cancellation, and
+confirmed departures. Active owners can edit details, change images, and delete clubs;
+active owners and admins can manage members and requests within the hierarchy above.
+The roster is never rendered for other users. Failed membership loads disable membership
+and management actions until retried. The directory and Home refresh when revisited.
+
 ## Follow-ups
 
-- No screens or routes yet.
 - Club events (`events.club_id`) and club chat creation are not wired here.
 - The migrations and role rules were exercised against local Postgres; rerun the
   concurrency case when changing the owner guard or cleanup triggers.

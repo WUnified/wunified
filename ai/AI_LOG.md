@@ -38,6 +38,25 @@ single-line tweaks, and doc-only changes are not logged.
 
 ---
 
+## 2026-12-03 — Club discovery and management
+
+**Prompt:** "Implement club browsing, creation, and management using the existing club APIs
+and hooks. Do not add a bottom navigation tab. On Home, add Discover clubs immediately
+below Notifications and make Your clubs rows open the relevant club. Create stack screens
+for browsing, profiles, creation, and management; respect membership states and
+permissions, confirm destructive actions, and do not modify the backend or add dependencies."
+
+**Files changed:**
+- [app/clubs/_layout.tsx](../app/clubs/_layout.tsx#L1-L9), [index.tsx](../app/clubs/index.tsx#L1-L3), [create.tsx](../app/clubs/create.tsx#L1-L3), [[clubId].tsx](../app/clubs/%5BclubId%5D.tsx#L1-L3) — authenticated club stack routes
+- [ClubScreen.tsx](../src/features/clubs/screens/ClubScreen.tsx#L1-L220), [ClubsScreen.tsx](../src/features/clubs/screens/ClubsScreen.tsx#L1-L85), [CreateClubScreen.tsx](../src/features/clubs/screens/CreateClubScreen.tsx#L1-L30) — directory, creation, profile, and management flows
+- [ClubControls.tsx](../src/features/clubs/components/ClubControls.tsx#L1-L80), [ClubForm.tsx](../src/features/clubs/components/ClubForm.tsx#L1-L65), [ClubMembers.tsx](../src/features/clubs/components/ClubMembers.tsx#L1-L160), [clubStyles.ts](../src/features/clubs/components/clubStyles.ts#L1-L50) — reusable club presentation and membership controls
+- [DiscoverClubs.tsx](../src/features/home/components/DiscoverClubs.tsx#L1-L65), [HomeDashboardSections.tsx](../src/features/home/components/HomeDashboardSections.tsx#L1-L150), [dashboard.ts](../src/features/home/dashboard.ts#L1-L180), [HomeScreen.tsx](../src/features/home/screens/HomeScreen.tsx#L1-L200) — discovery and club navigation with refresh on return
+- Tests: [ClubForm.test.tsx](../src/features/clubs/components/ClubForm.test.tsx), [ClubMembers.test.tsx](../src/features/clubs/components/ClubMembers.test.tsx), [ClubScreen.test.tsx](../src/features/clubs/screens/ClubScreen.test.tsx), [ClubsScreen.test.tsx](../src/features/clubs/screens/ClubsScreen.test.tsx), [CreateClubScreen.test.tsx](../src/features/clubs/screens/CreateClubScreen.test.tsx), [DiscoverClubs.test.tsx](../src/features/home/components/DiscoverClubs.test.tsx), [HomeScreen.test.tsx](../src/features/home/screens/HomeScreen.test.tsx); docs: [clubs.md](../knowledge/clubs.md), [home-dashboard.md](../knowledge/home-dashboard.md).
+
+**Summary:** Exposes existing club APIs through Home discovery and authenticated,
+permission-aware club screens without backend changes.
+
+---
 ## 2026-12-03 — Listing and post screens instead of popups (UI review #13, #14)
 
 **Prompt:** "instead of the popup for each listing, i want the app to take the user to a new screen, like how facebook does it" / "i also want screens for posts and events…" → "lets finish what we were working on from earlier"

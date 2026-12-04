@@ -1,5 +1,5 @@
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -40,7 +40,15 @@ export function HomeScreen() {
   const [composerVisible, setComposerVisible] = useState(false);
   const [notificationsVisible, setNotificationsVisible] = useState(false);
   const dashboard = useHomeDashboard();
+  const { reload: reloadDashboard } = dashboard;
   const router = useRouter();
+  const focusedBefore = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (focusedBefore.current) void reloadDashboard();
+      focusedBefore.current = true;
+    }, [reloadDashboard]),
+  );
   const hasUnread = dashboard.notifications.some((notification) => notification.unread);
 
   function openNotification(notification: HomeDashboardNotification) {
@@ -167,6 +175,9 @@ export function HomeScreen() {
               onCloseNotifications={() => setNotificationsVisible(false)}
               onOpenNotifications={() => setNotificationsVisible(true)}
               onSelectNotification={openNotification}
+              onSelectClub={(clubId) =>
+                router.push({ pathname: '/clubs/[clubId]', params: { clubId } })
+              }
               organizationActivity={dashboard.clubs}
             />
             <View style={styles.feedHeading}>

@@ -28,6 +28,7 @@ export interface HomeDashboardEvent {
 
 export interface HomeOrganizationActivity {
   id: string;
+  clubId: string;
   organization: string;
   activity: string;
   timeLabel: string;
@@ -164,6 +165,7 @@ export function buildClubRows(
     )
     .map((membership) => ({
       id: membership.id,
+      clubId: membership.clubId,
       organization: membership.club.name,
       activity:
         membership.status === 'pending' ? 'Join request pending' : ROLE_LABEL[membership.role],
