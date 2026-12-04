@@ -26,6 +26,10 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 16,
   },
+  toggleLabel: {
+    ...Typography.label,
+    color: Colors.primary,
+  },
   navigationButton: {
     height: 18,
     width: 18,

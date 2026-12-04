@@ -232,7 +232,6 @@ export function ProfileDisplaySection({
           </View>
         </View>
         <View style={[styles.card, styles.detailsCard]}>
-          <DetailRow glyph="@" label="Username" value={`@${profile.username}`} />
           <DetailRow
             glyph="📅"
             label="Member since"

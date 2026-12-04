@@ -38,6 +38,19 @@ single-line tweaks, and doc-only changes are not logged.
 
 ---
 
+## 2026-12-03 — UI polish: no repeats, compact calendar, tidier Profile (review issues #9, #11, #12)
+
+**Prompt:** "lets start, walk me through this to make this process easy for me" → fix everything from the UI review "in the least amount of PRs needed" (this PR is the polish group; the user chose to keep the icon-only tab bar, #10)
+
+**Files changed:**
+- [../src/features/marketplace/screens/MarketplaceScreen.tsx](../src/features/marketplace/screens/MarketplaceScreen.tsx) — while browsing, the grid ("More listings") skips the Recently listed items; the test file now clears mocks between tests
+- [../src/features/community/components/CommunityEventsCalendar.tsx](../src/features/community/components/CommunityEventsCalendar.tsx) — collapsed week view with Show month; week-by-week arrows
+- [../src/features/community/screens/CommunityScreen.styles.ts](../src/features/community/screens/CommunityScreen.styles.ts) — event section headings match Home and Marketplace
+- [../src/features/profile/screens/ProfileScreenSections.tsx](../src/features/profile/screens/ProfileScreenSections.tsx) — drops the username row that repeated the handle under the name
+- Tests: [CommunityEventsCalendar.test.tsx](../src/features/community/components/CommunityEventsCalendar.test.tsx), [MarketplaceScreen.test.tsx](../src/features/marketplace/screens/MarketplaceScreen.test.tsx); docs: [../knowledge/community-events.md](../knowledge/community-events.md), [../knowledge/marketplace-ranking.md](../knowledge/marketplace-ranking.md)
+
+**Summary:** Small consistency fixes from the UI review so the first screen of each tab shows content, not repeats or a month grid.
+
 ## 2026-12-03 — UI fixes: things that looked broken (review issues #4–#8)
 
 **Prompt:** "lets start, walk me through this to make this process easy for me" → fix everything from the UI review "in the least amount of PRs needed" (this PR is the "looks broken" group)
