@@ -23,7 +23,8 @@
     "dev:down": "docker compose down",
     "dev:reset": "docker compose down -v && docker compose up",
     "dev:logs": "docker compose logs -f",
-    "prepare": "husky"
+    "prepare": "husky",
+    "validate:archive": "sh scripts/validation/run-all.sh"
   },
   "lint-staged": {
     "*.{js,cjs,ts,tsx}": [
