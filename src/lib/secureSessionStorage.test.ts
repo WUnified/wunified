@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 
-import { CHUNK_SIZE, getSessionStorage, secureSessionStorage } from './sessionStorage';
+import { CHUNK_SIZE, secureSessionStorage } from './secureSessionStorage';
+import { sessionStorage } from './sessionStorage';
 
 // An in-memory Keychain. Values over 2048 bytes are rejected like older iOS does, so a
 // test fails if the adapter ever stores a whole session in one entry.
@@ -90,10 +91,9 @@ describe('secure session storage', () => {
   });
 });
 
-describe('getSessionStorage', () => {
-  it('uses the Keychain on phones and browser storage on web', () => {
-    expect(getSessionStorage('ios')).toBe(secureSessionStorage);
-    expect(getSessionStorage('android')).toBe(secureSessionStorage);
-    expect(getSessionStorage('web')).toBe(AsyncStorage);
+describe('sessionStorage', () => {
+  // Jest runs as iOS here, so this resolves sessionStorage.native.ts, like a phone build.
+  it('uses the Keychain on phones', () => {
+    expect(sessionStorage).toBe(secureSessionStorage);
   });
 });

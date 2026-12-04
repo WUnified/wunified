@@ -209,8 +209,15 @@ export async function logout(): Promise<void> {
 
 ## Where the Session Is Stored (SYS-07)
 
-`src/lib/supabase.ts` passes `getSessionStorage()` (`src/lib/sessionStorage.ts`) to the
-Supabase client:
+`src/lib/supabase.ts` passes `sessionStorage` to the Supabase client. Which file that
+comes from depends on the platform:
+
+- `src/lib/sessionStorage.native.ts` (iOS/Android builds and the iOS Jest preset) exports
+  the secure adapter from `secureSessionStorage.ts`.
+- `src/lib/sessionStorage.ts` (web, and Node, where the `*.int.test.ts` suites run)
+  exports AsyncStorage. Keeping `expo-secure-store` out of this file matters: it needs the
+  app runtime, so importing it from `supabase.ts` breaks every database test (the first
+  version of #94 did exactly that).
 
 - **iOS and Android:** the session (access and refresh tokens) lives in the Keychain
   (iOS) or Keystore-backed storage (Android) through `expo-secure-store`, not in

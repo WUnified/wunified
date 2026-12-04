@@ -43,8 +43,8 @@ single-line tweaks, and doc-only changes are not logged.
 **Prompt:** "lets do 1 and 2" (2 = move the session token from AsyncStorage to expo-secure-store)
 
 **Files changed:**
-- [../src/lib/sessionStorage.ts](../src/lib/sessionStorage.ts) — chunked SecureStore adapter, one-time move out of AsyncStorage, web fallback
-- [../src/lib/supabase.ts](../src/lib/supabase.ts) — Supabase client uses `getSessionStorage()`
+- [../src/lib/secureSessionStorage.ts](../src/lib/secureSessionStorage.ts) — chunked SecureStore adapter and one-time move out of AsyncStorage; [sessionStorage.native.ts](../src/lib/sessionStorage.native.ts) / [sessionStorage.ts](../src/lib/sessionStorage.ts) pick it on phones and keep AsyncStorage on web and in Node
+- [../src/lib/supabase.ts](../src/lib/supabase.ts) — Supabase client uses the platform's `sessionStorage`
 - [../package.json](../package.json), [../package-lock.json](../package-lock.json), [../app.json](../app.json) — adds `expo-secure-store` (~58.0.3, official Expo package) and its config plugin
 - [../src/lib/sessionStorage.test.ts](../src/lib/sessionStorage.test.ts) — chunking, shrink, sign-out, interrupted write, migration, platform choice; docs: [../knowledge/auth-session-management.md](../knowledge/auth-session-management.md)
 
