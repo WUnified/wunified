@@ -18,6 +18,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { styles } from './CommunityScreen.styles';
 import { IconButton } from '../../../components/IconButton';
 import { Colors, backgroundGradient } from '../../../constants/colors';
+import { confirmDestructive } from '../../../lib/confirmDestructive';
 import type { CreateEventInput } from '../../../lib/db';
 import { useSession } from '../../auth';
 import { CommunityEventCard } from '../components/CommunityEventCard';
@@ -96,10 +97,12 @@ export function CommunityScreen() {
   }
 
   function confirmDeleteEvent(event: CommunityEvent) {
-    Alert.alert('Delete event?', `"${event.title}" and everyone's RSVPs will be removed.`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => void organizer.deleteEvent(event.id) },
-    ]);
+    confirmDestructive({
+      title: 'Delete event?',
+      message: `"${event.title}" and everyone's RSVPs will be removed.`,
+      confirmLabel: 'Delete',
+      onConfirm: () => void organizer.deleteEvent(event.id),
+    });
   }
 
   return (
