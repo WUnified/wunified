@@ -253,6 +253,33 @@ to the Terms of Use and Privacy Policy". The account can't be created until it's
   would be a follow-up (a gate after sign-in when `terms_version` is old or null).
 - The database doesn't *reject* a sign-up without a version, because seed data and
   integration tests create users directly. The checkbox is the enforcement.
+## Where the Session Is Stored (SYS-07)
+
+`src/lib/supabase.ts` passes `sessionStorage` to the Supabase client. Which file that
+comes from depends on the platform:
+
+- `src/lib/sessionStorage.native.ts` (iOS/Android builds and the iOS Jest preset) exports
+  the secure adapter from `secureSessionStorage.ts`.
+- `src/lib/sessionStorage.ts` (web, and Node, where the `*.int.test.ts` suites run)
+  exports AsyncStorage. Keeping `expo-secure-store` out of this file matters: it needs the
+  app runtime, so importing it from `supabase.ts` breaks every database test (the first
+  version of #94 did exactly that).
+
+- **iOS and Android:** the session (access and refresh tokens) lives in the Keychain
+  (iOS) or Keystore-backed storage (Android) through `expo-secure-store`, not in
+  AsyncStorage, which is a plain-text file.
+- **Web:** unchanged (browser storage). SecureStore doesn't run on web, and a web page has
+  no secure enclave to use.
+- A session is bigger than SecureStore's 2048-byte guidance, so it is split into
+  1,800-character chunks (`<key>.0`, `<key>.1`, …) with the count in `<key>.chunks`,
+  written last. A missing chunk reads as signed out rather than a truncated session.
+- `keychainAccessible: AFTER_FIRST_UNLOCK`, so the background token refresh still works
+  while the phone is locked.
+- **Upgrade path:** if nothing is in SecureStore, `getItem` checks AsyncStorage, moves the
+  session into SecureStore, and deletes the plain-text copy. Students stay signed in.
+  Verified on the iOS simulator on 2026-12-03.
+- `expo-secure-store` is in Expo Go. A development or production build needs a rebuild,
+  because the package adds a config plugin in `app.json`.
 
 ## Testing Auth Flows
 
