@@ -27,14 +27,20 @@ interface CommunityBoardPostCardProps {
   /** The signed-in user; their own post and comments get a Delete action. */
   currentUserId?: string | null;
   onDeleted?: (postId: string) => void;
+  /** In the feed: opens the post's own screen from the post or its comment count. */
+  onOpen?: () => void;
+  /** On the post's own screen: comments start open. */
+  expanded?: boolean;
 }
 
 export function CommunityBoardPostCard({
   post,
   currentUserId = null,
   onDeleted,
+  onOpen,
+  expanded = false,
 }: CommunityBoardPostCardProps) {
-  const [commentsVisible, setCommentsVisible] = useState(false);
+  const [commentsVisible, setCommentsVisible] = useState(expanded);
   const [commentBody, setCommentBody] = useState('');
   const [createdComments, setCreatedComments] = useState<CommunityComment[]>([]);
   const commentsFeed = useCommunityComments(commentsVisible ? post.id : null);
@@ -133,14 +139,36 @@ export function CommunityBoardPostCard({
         </View>
       </View>
 
-      <Text style={styles.title}>{post.title}</Text>
-      <Text style={styles.body}>{post.body}</Text>
+      {onOpen ? (
+        <Pressable
+          accessibilityHint="Opens the post and its comments"
+          accessibilityLabel={`Open post: ${post.title}`}
+          accessibilityRole="button"
+          onPress={onOpen}
+        >
+          <Text style={styles.title}>{post.title}</Text>
+          <Text numberOfLines={4} style={styles.body}>
+            {post.body}
+          </Text>
+        </Pressable>
+      ) : (
+        <>
+          <Text style={styles.title}>{post.title}</Text>
+          <Text style={styles.body}>{post.body}</Text>
+        </>
+      )}
 
       <View style={styles.actions}>
         <Pressable
-          accessibilityLabel={commentsVisible ? 'Hide comments' : 'Show comments'}
+          accessibilityLabel={
+            onOpen
+              ? `${formatCommentCount(commentCount)}, open post`
+              : commentsVisible
+                ? 'Hide comments'
+                : 'Show comments'
+          }
           accessibilityRole="button"
-          onPress={() => setCommentsVisible((visible) => !visible)}
+          onPress={onOpen ?? (() => setCommentsVisible((visible) => !visible))}
           style={({ pressed }) => [styles.commentAction, pressed && styles.pressed]}
         >
           <Image

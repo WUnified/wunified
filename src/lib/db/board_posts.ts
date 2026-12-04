@@ -318,6 +318,21 @@ export class BoardPostsRepository {
     };
   }
 
+  /** One post with its author and comment count; null when it doesn't exist. */
+  async getPost(postId: string): Promise<BoardPostDto | null> {
+    const { data, error } = await this.getClient()
+      .from('board_posts')
+      .select(POST_COLUMNS)
+      .eq('id', postId)
+      .maybeSingle();
+    if (error) throw this.mapSupabaseError('load', 'board post', error);
+    if (!data) return null;
+
+    const row = data as unknown as BoardPostRow;
+    const authors = await this.getAuthors([row.author_id]);
+    return mapBoardPost(row, authors);
+  }
+
   async listComments(
     postId: string,
     options: BoardPageOptions = {},

@@ -1,10 +1,9 @@
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
-import type { ImageSourcePropType } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { styles } from './ListingDetailScreen.styles';
-import { IconButton } from '../../../components/IconButton';
+import { ScreenHeader } from '../../../components/ScreenHeader';
 import { Colors } from '../../../constants/colors';
 import { formatPrice } from '../../../lib/formatPrice';
 import { useSession } from '../../auth';
@@ -16,8 +15,6 @@ import {
   getMarketplaceCategoryLabel,
   toMarketplaceCardListing,
 } from '../presentation';
-
-const backIcon = require('../../../../assets/back-icon.png') as ImageSourcePropType;
 
 function postedOn(iso: string): string {
   return `Listed ${new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
@@ -33,11 +30,6 @@ export function ListingDetailScreen({ listingId }: { listingId: string }) {
   const chat = useCreateMarketplaceChat();
   const isOwnListing = listing !== null && listing.sellerId === session?.user.id;
 
-  function goBack() {
-    if (router.canGoBack()) router.back();
-    else router.replace('/');
-  }
-
   // Reuses the buyer's existing chat for this listing if there is one.
   async function messageSeller() {
     const conversation = await chat.submit({ listingId });
@@ -46,14 +38,7 @@ export function ListingDetailScreen({ listingId }: { listingId: string }) {
     }
   }
 
-  const header = (
-    <View style={styles.header}>
-      <IconButton accessibilityLabel="Back" iconSource={backIcon} onPress={goBack} />
-      <Text accessibilityRole="header" numberOfLines={1} style={styles.headerTitle}>
-        {listing?.title ?? 'Listing'}
-      </Text>
-    </View>
-  );
+  const header = <ScreenHeader title={listing?.title ?? 'Listing'} />;
 
   if (loading || error || !listing) {
     return (
