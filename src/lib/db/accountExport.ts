@@ -36,18 +36,21 @@ export type PersonalDataExport = {
 
 // Explicit columns (no select('*')) so a future column holding someone else's data
 // is never exported by accident. Every row here is the student's own.
+// moderation_hidden is included so a student can see which of their own items a
+// moderator hid (content-moderation.md); it is about their content, not anyone else's.
 const COLUMNS = {
   profiles: 'user_id, username, display_name, avatar, wsu_verified, created_at, updated_at',
   market_listings:
-    'id, seller_id, title, description, category, condition, price, status, images, created_at, updated_at',
-  board_posts: 'id, author_id, title, body, images, created_at, updated_at',
-  board_comments: 'id, post_id, author_id, body, created_at, updated_at',
+    'id, seller_id, title, description, category, condition, price, status, images, moderation_hidden, created_at, updated_at',
+  board_posts: 'id, author_id, title, body, images, moderation_hidden, created_at, updated_at',
+  board_comments: 'id, post_id, author_id, body, moderation_hidden, created_at, updated_at',
   events:
     'id, created_by, club_id, title, description, location, start_time, end_time, created_at, updated_at',
   event_rsvps: 'id, event_id, user_id, status, created_at, updated_at',
   clubs: 'id, created_by, name, description, logo, banner, created_at, updated_at',
   club_memberships: 'id, club_id, user_id, role, status, created_at, updated_at',
-  chat_messages: 'id, chat_id, sender_id, content, media, is_deleted, created_at',
+  chat_messages:
+    'id, chat_id, sender_id, content, media, is_deleted, moderation_hidden, created_at',
 } as const;
 
 function requireClient(client: DbClient): SupabaseClient<Database> {

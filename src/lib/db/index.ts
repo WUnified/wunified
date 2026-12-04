@@ -117,6 +117,38 @@ export {
   type ListingsRepositoryErrorCode,
 } from './listings';
 export {
+  ListingReportsRepository,
+  ListingReportsError,
+  listingReportsRepository,
+  type ListingReportDecision,
+  type ListingReportDto,
+  type ListingReportPageOptions,
+  type ListingReportStatus,
+  type ListListingReportsOptions,
+  type ListingModerationActionDto,
+  type ListingReportsErrorCode,
+} from './listingReports';
+export {
+  ContentReportsRepository,
+  ContentReportsError,
+  contentReportsRepository,
+  type ContentModerationActionDto,
+  type ContentReportDecision,
+  type ContentReportDto,
+  type ContentReportStatus,
+  type ContentReportsErrorCode,
+  type ListContentReportsOptions,
+  type ReportableContentType,
+} from './contentReports';
+export {
+  UserModerationRepository,
+  UserModerationError,
+  userModerationRepository,
+  type UserModerationErrorCode,
+  type UserModerationHistoryItem,
+  type WriteRestriction,
+} from './userModeration';
+export {
   EventsRepository,
   EventsRepositoryError,
   eventsRepository,

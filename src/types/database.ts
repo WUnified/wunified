@@ -15,6 +15,7 @@ export type Database = {
           body: string
           created_at: string
           id: string
+          moderation_hidden: boolean
           post_id: string
           updated_at: string
         }
@@ -23,6 +24,7 @@ export type Database = {
           body: string
           created_at?: string
           id?: string
+          moderation_hidden?: boolean
           post_id: string
           updated_at?: string
         }
@@ -31,6 +33,7 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          moderation_hidden?: boolean
           post_id?: string
           updated_at?: string
         }
@@ -58,6 +61,7 @@ export type Database = {
           created_at: string
           id: string
           images: Json
+          moderation_hidden: boolean
           title: string
           updated_at: string
         }
@@ -67,6 +71,7 @@ export type Database = {
           created_at?: string
           id?: string
           images?: Json
+          moderation_hidden?: boolean
           title: string
           updated_at?: string
         }
@@ -76,6 +81,7 @@ export type Database = {
           created_at?: string
           id?: string
           images?: Json
+          moderation_hidden?: boolean
           title?: string
           updated_at?: string
         }
@@ -146,6 +152,7 @@ export type Database = {
           id: string
           is_deleted: boolean
           media: Json | null
+          moderation_hidden: boolean
           sender_id: string
         }
         Insert: {
@@ -155,6 +162,7 @@ export type Database = {
           id?: string
           is_deleted?: boolean
           media?: Json | null
+          moderation_hidden?: boolean
           sender_id: string
         }
         Update: {
@@ -164,6 +172,7 @@ export type Database = {
           id?: string
           is_deleted?: boolean
           media?: Json | null
+          moderation_hidden?: boolean
           sender_id?: string
         }
         Relationships: [
@@ -330,7 +339,7 @@ export type Database = {
         Insert: {
           banner?: string | null
           created_at?: string
-          created_by: string | null
+          created_by?: string | null
           description?: string | null
           id?: string
           logo?: string | null
@@ -353,6 +362,160 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      content_moderation_actions: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          id: string
+          reason: string
+          report_id: string | null
+          subject_user_id: string | null
+          target_id: string
+          target_type: string
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          reason: string
+          report_id?: string | null
+          subject_user_id?: string | null
+          target_id: string
+          target_type: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          reason?: string
+          report_id?: string | null
+          subject_user_id?: string | null
+          target_id?: string
+          target_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "content_moderation_actions_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "content_moderation_actions_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "content_reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      content_reports: {
+        Row: {
+          author_id: string | null
+          board_comment_id: string | null
+          board_post_id: string | null
+          chat_message_id: string | null
+          created_at: string
+          details: string | null
+          id: string
+          reason: string
+          reporter_id: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          snapshot_body: string | null
+          snapshot_media: Json
+          snapshot_title: string | null
+          status: string
+          target_id: string
+          target_type: string
+        }
+        Insert: {
+          author_id?: string | null
+          board_comment_id?: string | null
+          board_post_id?: string | null
+          chat_message_id?: string | null
+          created_at?: string
+          details?: string | null
+          id?: string
+          reason: string
+          reporter_id?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          snapshot_body?: string | null
+          snapshot_media?: Json
+          snapshot_title?: string | null
+          status?: string
+          target_id: string
+          target_type: string
+        }
+        Update: {
+          author_id?: string | null
+          board_comment_id?: string | null
+          board_post_id?: string | null
+          chat_message_id?: string | null
+          created_at?: string
+          details?: string | null
+          id?: string
+          reason?: string
+          reporter_id?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          snapshot_body?: string | null
+          snapshot_media?: Json
+          snapshot_title?: string | null
+          status?: string
+          target_id?: string
+          target_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "content_reports_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "content_reports_board_comment_id_fkey"
+            columns: ["board_comment_id"]
+            isOneToOne: false
+            referencedRelation: "board_comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_reports_board_post_id_fkey"
+            columns: ["board_post_id"]
+            isOneToOne: false
+            referencedRelation: "board_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_reports_chat_message_id_fkey"
+            columns: ["chat_message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "content_reports_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
             referencedColumns: ["user_id"]
           },
         ]
@@ -453,6 +616,121 @@ export type Database = {
           },
         ]
       }
+      listing_moderation_actions: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          id: string
+          listing_id: string
+          reason: string
+          report_id: string | null
+          subject_user_id: string | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          listing_id: string
+          reason: string
+          report_id?: string | null
+          subject_user_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          listing_id?: string
+          reason?: string
+          report_id?: string | null
+          subject_user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_moderation_actions_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "listing_moderation_actions_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "listing_reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      listing_reports: {
+        Row: {
+          created_at: string
+          details: string | null
+          id: string
+          listing_id: string | null
+          listing_title: string
+          original_listing_id: string
+          reason: string
+          reporter_id: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+          subject_user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          details?: string | null
+          id?: string
+          listing_id?: string | null
+          listing_title: string
+          original_listing_id: string
+          reason: string
+          reporter_id?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          subject_user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          details?: string | null
+          id?: string
+          listing_id?: string | null
+          listing_title?: string
+          original_listing_id?: string
+          reason?: string
+          reporter_id?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          subject_user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_reports_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "market_listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "listing_reports_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       market_listings: {
         Row: {
           category: string
@@ -461,6 +739,7 @@ export type Database = {
           description: string
           id: string
           images: Json
+          moderation_hidden: boolean
           price: number
           seller_id: string
           status: string
@@ -474,6 +753,7 @@ export type Database = {
           description: string
           id?: string
           images?: Json
+          moderation_hidden?: boolean
           price: number
           seller_id: string
           status?: string
@@ -487,6 +767,7 @@ export type Database = {
           description?: string
           id?: string
           images?: Json
+          moderation_hidden?: boolean
           price?: number
           seller_id?: string
           status?: string
@@ -500,6 +781,32 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "public_profiles"
             referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      moderated_chat_message_originals: {
+        Row: {
+          content: string | null
+          media: Json | null
+          message_id: string
+        }
+        Insert: {
+          content?: string | null
+          media?: Json | null
+          message_id: string
+        }
+        Update: {
+          content?: string | null
+          media?: Json | null
+          message_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "moderated_chat_message_originals_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: true
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -577,11 +884,212 @@ export type Database = {
           },
         ]
       }
+      reported_chat_attachments: {
+        Row: { object_id: string; report_id: string }
+        Insert: { object_id: string; report_id: string }
+        Update: { object_id?: string; report_id?: string }
+        Relationships: [
+          {
+            foreignKeyName: "reported_chat_attachments_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "content_reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_restriction_actions: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          expires_at: string | null
+          id: string
+          reason: string
+          subject_user_id: string
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          reason: string
+          subject_user_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          reason?: string
+          subject_user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_restriction_actions_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      user_write_restrictions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          expires_at: string | null
+          reason: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          reason: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          reason?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_write_restrictions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      restrict_user_writes: {
+        Args: { target_user_id: string; decision_reason: string; until_at?: string }
+        Returns: undefined
+      }
+      unrestrict_user_writes: {
+        Args: { target_user_id: string; decision_reason: string }
+        Returns: undefined
+      }
+      get_my_write_restriction: {
+        Args: Record<PropertyKey, never>
+        Returns: { expires_at: string | null }[]
+      }
+      get_user_write_restriction: {
+        Args: { target_user_id: string }
+        Returns: {
+          user_id: string
+          expires_at: string | null
+          created_at: string
+          created_by: string | null
+          reason: string
+        }[]
+      }
+      list_user_moderation_history: {
+        Args: { target_user_id: string }
+        Returns: {
+          id: string
+          subject_user_id: string
+          actor_id: string | null
+          action: string
+          reason: string
+          created_at: string
+          target_type: string | null
+          target_id: string | null
+          report_id: string | null
+          expires_at: string | null
+        }[]
+      }
+      board_post_allows_comments: {
+        Args: { parent_id: string }
+        Returns: boolean
+      }
+      board_post_visible_or_missing: {
+        Args: { parent_id: string }
+        Returns: boolean
+      }
+      list_content_reports: {
+        Args: Record<PropertyKey, never>
+        Returns: Database["public"]["Tables"]["content_reports"]["Row"][]
+        SetofOptions: {
+          from: "*"
+          to: "content_reports"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      list_content_moderation_actions: {
+        Args: { content_id: string; content_type: string }
+        Returns: Database["public"]["Tables"]["content_moderation_actions"]["Row"][]
+        SetofOptions: {
+          from: "*"
+          to: "content_moderation_actions"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      submit_content_report: {
+        Args: { report_details?: string; report_reason: string; target_id: string; target_type: string }
+        Returns: string
+      }
+      resolve_content_report: {
+        Args: { decision: string; decision_reason: string; target_report_id: string }
+        Returns: undefined
+      }
+      restore_moderated_content: {
+        Args: { content_id: string; content_type: string; decision_reason: string }
+        Returns: undefined
+      }
+      reported_chat_attachment_admin_access: {
+        Args: { target_object_id: string }
+        Returns: boolean
+      }
+      chat_moderation_media_visible: {
+        Args: { object_name: string }
+        Returns: boolean
+      }
+      list_listing_reports: {
+        Args: Record<PropertyKey, never>
+        Returns: Database["public"]["Tables"]["listing_reports"]["Row"][]
+        SetofOptions: {
+          from: "*"
+          to: "listing_reports"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      list_listing_moderation_actions: {
+        Args: { target_listing_id: string }
+        Returns: Database["public"]["Tables"]["listing_moderation_actions"]["Row"][]
+        SetofOptions: {
+          from: "*"
+          to: "listing_moderation_actions"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      resolve_listing_report: {
+        Args: { decision: string; decision_reason: string; target_report_id: string }
+        Returns: undefined
+      }
+      restore_moderated_listing: {
+        Args: { decision_reason: string; target_listing_id: string }
+        Returns: undefined
+      }
+      submit_listing_report: {
+        Args: { report_details?: string; report_reason: string; target_listing_id: string }
+        Returns: string
+      }
       chat_can_access: { Args: { target_chat_id: string }; Returns: boolean }
       chat_is_owner: { Args: { target_chat_id: string }; Returns: boolean }
       create_club_chat: {

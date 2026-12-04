@@ -42,9 +42,12 @@ describe('deleteAccount', () => {
   it('still signs out when a file cannot be removed', async () => {
     deleteInDb.mockResolvedValue({ avatars: ['user-1/a.jpg'] });
     remove.mockRejectedValue(new Error('storage down'));
+    const warning = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
 
     await expect(deleteAccount()).resolves.toBeUndefined();
+    expect(warning).toHaveBeenCalledWith('Account deleted, but avatars file cleanup failed.');
     expect(signOut.mock.calls).toHaveLength(1);
+    warning.mockRestore();
   });
 
   it('keeps the files and the session when the database delete fails', async () => {

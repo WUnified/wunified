@@ -24,6 +24,12 @@ Write rules worth knowing:
 - `chat_messages` inserts are rejected unless every `media[].path` starts with
   `<chat_id>/<sender_id>/` (`chat_media_paths_valid`), so a message cannot reference
   another chat's or user's files. The client checks the same prefix before sending.
+- Reported chat attachments are retained while a report exists. Only the exact reported
+  files can be accessed by an app admin, and media used only by hidden messages cannot
+  receive new member signed URLs. Existing signed URLs may remain valid. See
+  [content-moderation.md](content-moderation.md) for retention and review requirements.
+- User write restrictions also block Storage object writes. Existing signed URLs may
+  remain usable; see [user-moderation.md](user-moderation.md).
 - Rows may still hold legacy absolute `https://` URLs; `resolvePublicUrl(s)` passes
   those through unchanged.
 

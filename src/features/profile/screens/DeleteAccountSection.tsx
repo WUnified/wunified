@@ -30,8 +30,10 @@ export function DeleteAccountSection() {
         Delete your account?
       </Text>
       <Text style={styles.body}>
-        This permanently deletes your profile, listings, posts, comments, events, RSVPs, chats, and
-        photos. Clubs you own alone are deleted too. This can&apos;t be undone.
+        This permanently deletes your profile and content from the app. Clubs you own alone are
+        deleted too. Reported content, reported chat attachments, and moderation records may be
+        retained. File cleanup is best-effort, so other files may remain if cleanup fails. This
+        can&apos;t be undone.
       </Text>
       {error ? (
         <Text accessibilityRole="alert" style={styles.error}>

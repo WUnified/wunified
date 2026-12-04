@@ -16,6 +16,10 @@ const EXEMPT = {
   'club_shared.ts': 'shared helpers; exercised through clubs and club_memberships suites',
   'imagePaths.ts': 'pure path helpers with no Supabase access',
   'index.ts': 'barrel',
+  'moderationShared.ts': 'shared helpers exercised through listing and content report suites',
+  'listingReportsCore.ts': 'injected repository exercised through listingReports.int.test.ts',
+  'contentReportsCore.ts': 'injected repository exercised through contentReports.int.test.ts',
+  'userModerationCore.ts': 'injected repository exercised through userModeration.int.test.ts',
 };
 
 function isModule(file) {

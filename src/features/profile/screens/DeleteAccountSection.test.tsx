@@ -30,6 +30,8 @@ describe('DeleteAccountSection', () => {
 
     expect(screen.getByText('Delete your account?')).toBeTruthy();
     expect(screen.getByText(/can't be undone/)).toBeTruthy();
+    expect(screen.getByText(/moderation records may be retained/)).toBeTruthy();
+    expect(screen.getByText(/other files may remain/)).toBeTruthy();
     expect(confirmDelete.mock.calls).toHaveLength(0);
   });
 
