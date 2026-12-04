@@ -10,7 +10,7 @@ import {
   useDeleteCommunityPost,
 } from '../hooks';
 import type { CommunityComment, CommunityPost, CreateCommunityCommentInput } from '../types';
-import { CommunityBoardPostCard } from './CommunityBoardPostCard';
+import { CommunityBoardPostCard, formatCommentCount } from './CommunityBoardPostCard';
 
 jest.mock('../hooks', () => ({
   useCommunityComments: jest.fn(),
@@ -36,6 +36,7 @@ const post: CommunityPost = {
   images: [],
   createdAt: '2026-10-01T12:00:00.000Z',
   updatedAt: '2026-10-01T12:00:00.000Z',
+  commentCount: 0,
   author: null,
 };
 const comment: CommunityComment = {
@@ -91,6 +92,15 @@ describe('CommunityBoardPostCard', () => {
         .fn<(input: CommunityPost) => Promise<void | null>>()
         .mockResolvedValue(undefined),
     });
+  });
+
+  it('shows how many comments a post has, inviting the first one when there are none', () => {
+    expect(formatCommentCount(0)).toBe('Comment');
+    expect(formatCommentCount(1)).toBe('1 comment');
+
+    render(<CommunityBoardPostCard post={{ ...post, commentCount: 3 }} />);
+
+    expect(screen.getByText('3 comments')).toBeTruthy();
   });
 
   it('keeps new comments visible without resetting pagination and deduplicates later pages', async () => {

@@ -66,6 +66,17 @@ export {
 } from './club_shared';
 export { deleteCurrentAccount, type OwnedFiles } from './account';
 export {
+  RECENT_POST_LIMIT,
+  fetchProfileSummary,
+  type ProfilePostPreview,
+  type ProfileSummary,
+} from './profileSummary';
+export {
+  DATA_EXPORT_VERSION,
+  exportCurrentUserData,
+  type PersonalDataExport,
+} from './accountExport';
+export {
   fetchCurrentUserProfile,
   fetchProfileByUserId,
   updateCurrentUserProfile,
