@@ -185,6 +185,7 @@ export function HomeScreen() {
           <CommunityBoardPostCard
             currentUserId={session?.user.id ?? null}
             onDeleted={(postId) => setDeletedPostIds((current) => [...current, postId])}
+            onOpen={() => router.push({ pathname: '/posts/[postId]', params: { postId: item.id } })}
             post={item}
           />
         )}

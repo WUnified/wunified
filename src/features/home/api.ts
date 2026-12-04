@@ -27,6 +27,15 @@ export async function loadCommunityPosts(
   }
 }
 
+export async function loadCommunityPost(postId: string): Promise<CommunityPost | null> {
+  try {
+    return await boardPostsRepository.getPost(postId);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to load this post.';
+    throw new Error(`Failed to load post: ${message}`, { cause: error });
+  }
+}
+
 export async function loadCommunityComments(
   postId: string,
   options: BoardPageOptions = {},

@@ -48,6 +48,18 @@ export async function loadListings(): Promise<MarketplaceListing[]> {
   }
 }
 
+// One listing by ID for its own screen. Null when it doesn't exist or RLS hides it (for
+// example, someone else's archived listing).
+export async function loadListing(listingId: string): Promise<MarketplaceListing | null> {
+  try {
+    const listing = await listingsRepository.getById(listingId);
+    return listing ? mapListing(listing) : null;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to load this listing.';
+    throw new Error(`Failed to load listing: ${message}`);
+  }
+}
+
 export async function loadMyListings(): Promise<MarketplaceListing[]> {
   try {
     const listings = await listingsRepository.listMine();

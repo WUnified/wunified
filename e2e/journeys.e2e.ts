@@ -180,13 +180,15 @@ test('a user comments on a post', async ({ page }) => {
   // The feed is newest first, so the first card is the post just published.
   await expect(page.getByText(title)).toBeVisible();
 
-  await page.getByRole('button', { name: 'Show comments' }).first().click();
+  // Tapping a post opens its own screen with the comments already open.
+  await page.getByRole('button', { name: `Open post: ${title}` }).click();
+  await expect(page).toHaveURL(/\/posts\//);
   await page.getByLabel('Write a comment').fill(comment);
   await page.getByRole('button', { name: 'Send comment' }).click();
   await expect(page.getByLabel('Write a comment')).toHaveValue('');
 
+  // Reloading the post's own URL shows the saved comment.
   await page.reload();
-  await page.getByRole('button', { name: 'Show comments' }).first().click();
   await expect(page.getByText(comment)).toBeVisible();
 });
 

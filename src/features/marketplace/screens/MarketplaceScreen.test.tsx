@@ -8,8 +8,9 @@ import type { PickedImage } from '../../../lib/pickImage';
 import { createListing, loadListings } from '../api';
 import type { MarketplaceListing } from '../types';
 
+const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn() }),
+  useRouter: () => ({ push: mockPush }),
   useLocalSearchParams: () => ({}),
 }));
 jest.mock('../api', () => ({ loadListings: jest.fn(), createListing: jest.fn() }));
@@ -72,7 +73,10 @@ describe('MarketplaceScreen', () => {
     fireEvent.press(getAllByLabelText('Remove from favorites')[1]);
     expect(getAllByLabelText('Add to favorites')).toHaveLength(2);
     fireEvent.press(getAllByLabelText('View Desk lamp')[0]);
-    expect(queryByText('A working desk lamp.')).toBeTruthy();
+    // Opens the listing's own screen instead of a popup over the grid.
+    expect(mockPush.mock.calls).toEqual([
+      [{ pathname: '/listings/[listingId]', params: { listingId: 'listing-1' } }],
+    ]);
   });
 
   it('does not repeat Recently listed items in the grid while just browsing', async () => {
@@ -107,7 +111,11 @@ describe('MarketplaceScreen', () => {
     expect(getAllByLabelText('View Desk lamp')).toHaveLength(2);
     fireEvent.press(getAllByLabelText('View Desk lamp')[1]);
     expect(queryByText('Saved')).toBeNull();
-    expect(queryByText('A working desk lamp.')).toBeTruthy();
+    // Saved listings open the listing's own screen, like the grid does.
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/listings/[listingId]',
+      params: { listingId: 'listing-1' },
+    });
   });
 
   it('shows image upload progress when publishing through the screen', async () => {

@@ -1,4 +1,5 @@
 export { HomeScreen } from './screens/HomeScreen';
+export { PostDetailScreen } from './screens/PostDetailScreen';
 export {
   useCommunityComments,
   useCommunityPosts,

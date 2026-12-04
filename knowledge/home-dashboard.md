@@ -33,3 +33,13 @@ are none.
 `fetchProfileSummary(userId)` returns active listing, post, and active club counts
 (head-only count queries) and the 3 newest posts with comment counts. `ProfileStats` and
 `ProfileRecentPosts` render them; while loading the stats show "–", never a fake 0.
+
+## Listing and post screens
+
+Listings and board posts open as their own screens instead of popups:
+`app/listings/[listingId].tsx` (`ListingDetailScreen`) and `app/posts/[postId].tsx`
+(`PostDetailScreen`). Both use the shared `src/components/ScreenHeader` (Back, with a
+fallback route when opened from a link). The grid, the Saved dropdown, and a chat's
+listing card all open the listing screen. The post screen reuses `CommunityBoardPostCard`
+with `expanded` (comments open); in the feed the card gets `onOpen` instead. Event,
+profile and Settings screens are still to do (UI review items 15–17).
