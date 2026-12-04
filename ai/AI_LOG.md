@@ -38,6 +38,65 @@ single-line tweaks, and doc-only changes are not logged.
 
 ---
 
+## 2026-12-03 — Moderation CLI and listing lock order
+
+**Prompt:** "lets fix deadlock and add command line interface for administration"
+
+**Files changed:**
+- [Lock-order migration](../supabase/migrations/20261203000400_fix_listing_moderation_lock_order.sql#L1-L50) and [listing integration tests](../src/lib/db/listingReports.int.test.ts#L1-L350) — lock the listing before its report and exercise deletion and decisions.
+- [Admin CLI](../scripts/admin/index.ts#L1-L100), [menu](../scripts/admin/menu.ts#L1-L240), [CLI tests](../src/lib/db/adminCli.int.test.ts#L1-L110), and [package manifest](../package.json#L1-L85) — authenticated interactive administration and Node-compatible TypeScript execution.
+- [Listing](../src/lib/db/listingReportsCore.ts#L1-L190), [content](../src/lib/db/contentReportsCore.ts#L1-L220), and [user moderation](../src/lib/db/userModerationCore.ts#L1-L145) cores and their existing repository wrappers — share the typed database operations with the CLI.
+- [Administration guide](../knowledge/admin-cli.md#L1-L50), [listing guide](../knowledge/listing-moderation.md#L1-L65), and [user guide](../knowledge/user-moderation.md#L1-L60) — setup, safe operation, and limitations.
+
+**Summary:** Adds an admin-authenticated CLI for manual moderation and orders listing locks consistently with deletion.
+
+---
+
+## 2026-12-03 — User write restrictions and history
+
+**Prompt:** "let's add banning utility for users, also a history of moderation actions taken against them so admins can see repeat offenders to decide bans"
+
+**Files changed:**
+- [User restriction migration](../supabase/migrations/20261203000300_user_write_restrictions.sql#L1-L260) — temporary and indefinite write restrictions, enforcement, subject attribution, backfill, and audit history.
+- [User moderation repository](../src/lib/db/userModeration.ts#L1-L139), [database types](../src/types/database.ts#L1-L1290), [database barrel](../src/lib/db/index.ts#L105-L160), and existing [listing](../src/lib/db/listingReports.ts#L1-L150), [content](../src/lib/db/contentReports.ts#L1-L215), and [shared](../src/lib/db/moderationShared.ts#L1-L77) moderation repositories — typed admin and user operations.
+- [Integration tests](../src/lib/db/userModeration.int.test.ts#L1-L290), [test clients](../src/test/integration/clients.ts#L1-L150), and [local seed](../supabase/seed.sql#L212-L245) — exercise authorization, protected admins, enforcement, expiry, history, and concurrency.
+- [User moderation guide](../knowledge/user-moderation.md#L1-L50), [content](../knowledge/content-moderation.md#L1-L60), [listing](../knowledge/listing-moderation.md#L1-L60), [RLS](../knowledge/rls-patterns.md#L250-L290), [storage](../knowledge/storage.md#L1-L40), and [knowledge index](../knowledge/README.md#L1-L40) — document the restriction scope and rollout limitations.
+
+**Summary:** Adds admin-controlled, reversible write restrictions and cross-content user moderation history while keeping sign-in and reads available.
+
+---
+
+## 2026-12-03 — Board and message reporting backend
+
+**Prompt:** "okat let's do the same for messages, and board posts/comments"
+
+**Files changed:**
+- [Content moderation migration](../supabase/migrations/20261203000200_board_and_message_moderation.sql#L1-L425) — report snapshots, admin actions, visibility, private-message tombstones, and attachment retention.
+- [Content reports repository](../src/lib/db/contentReports.ts#L1-L211), [shared moderation helpers](../src/lib/db/moderationShared.ts#L1-L77), [listing reports repository](../src/lib/db/listingReports.ts#L1-L210), [database barrel](../src/lib/db/index.ts#L105-L145), and [database types](../src/types/database.ts#L1-L1174) — typed operations and shared validation.
+- [Board posts repository](../src/lib/db/board_posts.ts#L1-L300) — excludes hidden content from feeds.
+- [Integration tests](../src/lib/db/contentReports.int.test.ts#L1-L436) and [coverage guard](../scripts/test/check-integration-coverage.js#L1-L80) — exercise authorization, privacy, retention, visibility, and concurrent decisions.
+- [Content moderation guide](../knowledge/content-moderation.md#L1-L56), [listing moderation guide](../knowledge/listing-moderation.md#L1-L55), [RLS patterns](../knowledge/rls-patterns.md#L260-L280), [storage guide](../knowledge/storage.md#L1-L200), and [knowledge index](../knowledge/README.md#L1-L40) — document access and rollout constraints.
+
+**Summary:** Adds manual reporting and administrator decisions for board posts, comments, and individually reported chat messages without granting general chat access.
+
+---
+
+## 2026-12-03 — Listing reporting backend
+
+**Prompt:** "Let's start with backend changes only ... let's start with listings first. lets create the required migration and new database layer for reporting and admin actions on this ks/feature/reporting branch"
+
+**Files changed:**
+- [Listing moderation migration](../supabase/migrations/20261203000100_listing_moderation.sql#L1-L190) — report and audit tables, visibility, trusted admin decisions, and RLS.
+- [Listing reports repository](../src/lib/db/listingReports.ts#L1-L210), [database barrel](../src/lib/db/index.ts#L105-L125), and [database types](../src/types/database.ts#L456-L723) — typed reporting and moderation operations.
+- [Listings repository](../src/lib/db/listings.ts#L145-L175) — excludes hidden listings from the active feed.
+- [Integration tests](../src/lib/db/listingReports.int.test.ts#L1-L270), [test clients](../src/test/integration/clients.ts#L10-L25), and [local seed](../supabase/seed.sql#L212-L230) — exercise admin and denied actions using a local-only admin fixture.
+- [CI migration smoke test](../.github/workflows/ci.yml#L144-L152) — provides the JWT helper used by the migration.
+- [Moderation guide](../knowledge/listing-moderation.md#L1-L55), [RLS patterns](../knowledge/rls-patterns.md#L260-L266), and [knowledge index](../knowledge/README.md#L28-L33) — document the workflow and security limitations.
+
+**Summary:** Adds manual listing reports, claim-based admin decisions, visibility controls, and an audit trail; other content types and UI remain future work.
+
+---
+
 ## 2026-11-05 — Playwright journeys on every PR
 
 **Prompt:** "Add a Playwright suite covering the critical journeys, running on every PR, as the honeycomb's top layer. Keep changed files to a minimum."

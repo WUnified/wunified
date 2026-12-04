@@ -209,6 +209,32 @@ set raw_user_meta_data = excluded.raw_user_meta_data,
     email_confirmed_at = excluded.email_confirmed_at,
     updated_at = excluded.updated_at;
 
+-- A dedicated local-only admin exercises trusted app-metadata claims in integration tests.
+insert into auth.users (
+  instance_id, id, aud, role, email, encrypted_password,
+  email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+  created_at, updated_at, confirmation_token, email_change,
+  email_change_token_new, recovery_token
+)
+values (
+  '00000000-0000-0000-0000-000000000000',
+  '10000000-0000-0000-0000-000000000102',
+  'authenticated', 'authenticated', 'moderator@example.test',
+  crypt('wunified-test-password', gen_salt('bf')), now(),
+  '{"provider":"email","providers":["email"],"role":"admin"}'::jsonb,
+  '{"username":"moderator_test","display_name":"Test Moderator"}'::jsonb,
+  now(), now(), '', '', '', ''
+), (
+  '00000000-0000-0000-0000-000000000000',
+  '10000000-0000-0000-0000-000000000103',
+  'authenticated', 'authenticated', 'moderator2@example.test',
+  crypt('wunified-test-password', gen_salt('bf')), now(),
+  '{"provider":"email","providers":["email"],"role":"admin"}'::jsonb,
+  '{"username":"moderator_test_2","display_name":"Second Test Moderator"}'::jsonb,
+  now(), now(), '', '', '', ''
+)
+on conflict (id) do nothing;
+
 -- The signup trigger already created a profile per user; this sets the verified flags and
 -- avatars. Avatars are openly licensed photos of pets, plants, and objects (never people),
 -- credited in supabase/seed-image-credits.md; a few accounts keep none to show initials.

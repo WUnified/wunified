@@ -294,6 +294,7 @@ export class BoardPostsRepository {
     const { data, error } = await this.getClient()
       .from('board_posts')
       .select(POST_COLUMNS)
+      .eq('moderation_hidden', false)
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
       // PostgREST ranges are inclusive at both ends; the extra row detects more data.
@@ -324,6 +325,7 @@ export class BoardPostsRepository {
       .from('board_comments')
       .select(COMMENT_COLUMNS)
       .eq('post_id', postId)
+      .eq('moderation_hidden', false)
       .order('created_at', { ascending: true })
       .order('id', { ascending: true })
       .range(offset, offset + pageSize);

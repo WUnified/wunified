@@ -139,6 +139,13 @@ Use when every conversation and its messages are visible only to current partici
   only approved fields; read pointers may update only the caller's own membership row.
 - Message inserts require `sender_id = auth.uid()` and chat membership. Sender-owned
   soft deletion is a one-way update of `is_deleted`; do not grant hard-delete access.
+- Moderation replaces a reported message with a tombstone through a trusted function;
+  admins may read only reported snapshots and attachments, not entire chats. Evidence
+  retention and the storage access changes are pending security review; see
+  [content-moderation.md](content-moderation.md).
+- User write restrictions use statement triggers in addition to RLS, because existing
+  security-definer functions can bypass row policies. New writable tables need the same
+  enforcement and integration tests; see [user-moderation.md](user-moderation.md).
 - Row policies do not constrain changed columns. Use column-level grants and, where
   needed, triggers or trusted functions to make identity/content immutable.
 - Direct and marketplace chats have fixed participant sets. Do not allow participants
@@ -259,6 +266,11 @@ with check (
 Notes:
 - Do not rely on mutable client-managed claims.
 - Admin claims must be issued by trusted server workflows.
+- Existing access tokens retain their claims until a new token is issued or they expire.
+- Listing moderation uses this claim for reads and checks it again inside narrowly
+  granted security-definer mutation functions. Column grants prevent sellers and
+  admins from directly changing the hidden flag; audit writes are transactional.
+  See [listing-moderation.md](listing-moderation.md).
 
 ## Pattern 6: Supabase Storage Object Policies
 Use when files are stored in Supabase Storage and ownership must be enforced.
