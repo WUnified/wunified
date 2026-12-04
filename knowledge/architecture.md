@@ -112,7 +112,10 @@ screens have no real content yet.
   archives instead of deleting so chat listing cards keep a "No longer listed" badge. The
   update is scoped to `seller_id = auth.uid()` on top of the RLS owner policy and returns
   `NOT_FOUND` when no owned row matches. `listActive` only returns `active`, so callers
-  reload the feed afterwards. There is no UI for this yet.
+  reload the feed afterwards. Sellers reach this from the **My listings** screen
+  (`app/listings/mine.tsx` → `MyListingsScreen`, opened from the Marketplace toolbar's basket
+  button). It loads `ListingsRepository.listMine` (the seller's own rows, archived ones left out
+  so "Remove" visibly removes) and updates rows in place after an action via `useMyListings`.
 - Additional migrations preserve public-profile security and chat ownership/activity invariants.
 
 The "data flow" and "security" sections below describe the target for feature queries

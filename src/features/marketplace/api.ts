@@ -48,6 +48,16 @@ export async function loadListings(): Promise<MarketplaceListing[]> {
   }
 }
 
+export async function loadMyListings(): Promise<MarketplaceListing[]> {
+  try {
+    const listings = await listingsRepository.listMine();
+    return listings.map(mapListing);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to load your listings.';
+    throw new Error(`Failed to load your listings: ${message}`);
+  }
+}
+
 // Seller identity is resolved by the repository from the active Auth session;
 // the feature payload contains listing fields only.
 export async function createListing(

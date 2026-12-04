@@ -164,6 +164,50 @@ export class ListingsRepository {
   }
 
   /**
+   * Loads the signed-in seller's own listings for the "My listings" screen.
+   * Archived listings are left out: archiving is how a seller removes a listing, so
+   * showing it again would make "Remove" look like it did nothing.
+   * @returns The seller's active, reserved, and sold listings, newest first.
+   * @throws ListingsRepositoryError when the user is signed out or the query fails.
+   */
+  async listMine(): Promise<ListingDto[]> {
+    const client = this.getClient();
+    const {
+      data: { user },
+      error: userError,
+    } = await client.auth.getUser();
+
+    if (userError && !isSignedOutAuthError(userError)) {
+      throw new ListingsRepositoryError(
+        'DATABASE',
+        `Failed to load the current user: ${userError.message}`,
+        { cause: userError },
+      );
+    }
+
+    if (userError || !user) {
+      throw new ListingsRepositoryError(
+        'UNAUTHENTICATED',
+        'You must be signed in to see your listings.',
+        userError ? { cause: userError } : undefined,
+      );
+    }
+
+    const { data, error } = await client
+      .from('market_listings')
+      .select(LISTING_SELECT)
+      .eq('seller_id', user.id)
+      .neq('status', 'archived')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      throw this.mapSupabaseError('load', error);
+    }
+
+    return (data as unknown as RawListingWithSeller[]).map((row) => this.mapListing(row));
+  }
+
+  /**
    * Loads one listing by ID, whatever its status, so a chat can still show a listing
    * after it sells. The select policy lets any signed-in user read any listing.
    * @returns The listing with its seller DTO, or null when no listing has that ID.
