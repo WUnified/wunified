@@ -7,14 +7,22 @@ import {
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Colors } from '../src/constants/colors';
 import { Fonts } from '../src/constants/typography';
 import { SessionProvider, useSession } from '../src/features/auth';
 import { getMissingSupabaseEnvNames } from '../src/lib/env';
+import { ErrorBoundary, initMonitoring, sendSmokeTestIfRequested } from '../src/lib/monitoring';
 import { isSupabaseConfigured } from '../src/lib/supabase';
+
+// Before the first render, so a crash while starting up is reported too.
+initMonitoring();
+// Opening the live site with ?sentry-test sends one test event (docs/DEPLOYMENT.md §4).
+if (Platform.OS === 'web' && typeof window !== 'undefined') {
+  sendSmokeTestIfRequested(window.location.search);
+}
 
 function RootGate() {
   const { isLoading, error, retry } = useSession();
@@ -80,13 +88,33 @@ function RootGate() {
   return <Stack screenOptions={{ headerShown: false }} />;
 }
 
+function CrashScreen({ resetError }: { resetError: () => void }) {
+  return (
+    <View style={styles.centered}>
+      <Text style={styles.title}>Something went wrong</Text>
+      <Text style={styles.body}>WUnified hit an unexpected error. Try again.</Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={resetError}
+        style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+      >
+        <Text style={styles.buttonLabel}>Try again</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <SessionProvider>
-        <RootGate />
-        <StatusBar style="light" />
-      </SessionProvider>
+      <ErrorBoundary
+        fallback={(fallback) => <CrashScreen resetError={() => fallback.resetError()} />}
+      >
+        <SessionProvider>
+          <RootGate />
+          <StatusBar style="light" />
+        </SessionProvider>
+      </ErrorBoundary>
     </SafeAreaProvider>
   );
 }

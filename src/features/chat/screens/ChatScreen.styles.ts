@@ -54,7 +54,6 @@ export const styles = StyleSheet.create({
     color: Colors.onPrimary,
   },
   screen: {
-    backgroundColor: Colors.background,
     flex: 1,
   },
   search: {

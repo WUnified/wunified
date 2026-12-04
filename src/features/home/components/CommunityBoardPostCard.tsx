@@ -1,26 +1,45 @@
 import { useState } from 'react';
 import { Image, Pressable, Text, TextInput, View } from 'react-native';
 
-import { Colors } from '../../../constants/colors';
-import { storageRepository } from '../../../lib/db';
-import { useCommunityComments, useCreateCommunityComment } from '../hooks';
-import type { CommunityComment, CommunityPost } from '../types';
 import { styles } from './CommunityBoardPostCard.styles';
+import { Colors } from '../../../constants/colors';
+import { confirmDestructive } from '../../../lib/confirmDestructive';
+import { storageRepository } from '../../../lib/db';
+import {
+  useCommunityComments,
+  useCreateCommunityComment,
+  useDeleteCommunityComment,
+  useDeleteCommunityPost,
+} from '../hooks';
+import type { CommunityComment, CommunityPost } from '../types';
 
 interface CommunityBoardPostCardProps {
   post: CommunityPost;
+  /** The signed-in user; their own post and comments get a Delete action. */
+  currentUserId?: string | null;
+  onDeleted?: (postId: string) => void;
 }
 
-export function CommunityBoardPostCard({ post }: CommunityBoardPostCardProps) {
+export function CommunityBoardPostCard({
+  post,
+  currentUserId = null,
+  onDeleted,
+}: CommunityBoardPostCardProps) {
   const [commentsVisible, setCommentsVisible] = useState(false);
   const [commentBody, setCommentBody] = useState('');
   const [createdComments, setCreatedComments] = useState<CommunityComment[]>([]);
   const commentsFeed = useCommunityComments(commentsVisible ? post.id : null);
   const createComment = useCreateCommunityComment();
+  const deletePost = useDeleteCommunityPost();
+  const deleteComment = useDeleteCommunityComment();
+  // Deleted comments are hidden locally rather than refetched, the same way new ones
+  // are added locally, so the open thread doesn't flash back to "Loading comments…".
+  const [deletedCommentIds, setDeletedCommentIds] = useState<string[]>([]);
+  const isOwnPost = currentUserId !== null && post.authorId === currentUserId;
   const visibleComments = mergeComments(
     commentsFeed.comments,
     createdComments.filter((comment) => comment.postId === post.id),
-  );
+  ).filter((comment) => !deletedCommentIds.includes(comment.id));
   const authorName = post.author?.displayName || post.author?.username || 'Community member';
   const authorMeta = [
     post.author?.username ? `@${post.author.username}` : null,
@@ -43,6 +62,33 @@ export function CommunityBoardPostCard({ post }: CommunityBoardPostCardProps) {
         ? current
         : [...current, createdComment],
     );
+  }
+
+  function confirmDeletePost() {
+    confirmDestructive({
+      title: 'Delete post?',
+      message: 'This removes the post and its comments for everyone.',
+      confirmLabel: 'Delete',
+      onConfirm: () => {
+        void deletePost.submit(post).then((result) => {
+          // submit resolves to null on failure; void operations resolve to undefined.
+          if (result !== null) onDeleted?.(post.id);
+        });
+      },
+    });
+  }
+
+  function confirmDeleteComment(commentId: string) {
+    confirmDestructive({
+      title: 'Delete comment?',
+      message: 'This removes your comment for everyone.',
+      confirmLabel: 'Delete',
+      onConfirm: () => {
+        void deleteComment.submit(commentId).then((result) => {
+          if (result !== null) setDeletedCommentIds((current) => [...current, commentId]);
+        });
+      },
+    });
   }
 
   return (
@@ -83,7 +129,25 @@ export function CommunityBoardPostCard({ post }: CommunityBoardPostCardProps) {
           <Text style={styles.commentIcon}>◯</Text>
           <Text style={styles.commentActionText}>Comments</Text>
         </Pressable>
+        {isOwnPost ? (
+          <Pressable
+            accessibilityLabel="Delete post"
+            accessibilityRole="button"
+            disabled={deletePost.saving}
+            onPress={confirmDeletePost}
+            style={({ pressed }) => [styles.commentAction, pressed && styles.pressed]}
+          >
+            <Text style={styles.deleteActionText}>
+              {deletePost.saving ? 'Deleting…' : 'Delete'}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
+      {deletePost.error ? (
+        <Text accessibilityRole="alert" style={styles.commentError}>
+          {deletePost.error}
+        </Text>
+      ) : null}
 
       {commentsVisible ? (
         <View style={styles.commentsSection}>
@@ -97,7 +161,17 @@ export function CommunityBoardPostCard({ post }: CommunityBoardPostCardProps) {
               </Pressable>
             </View>
           ) : visibleComments.length ? (
-            visibleComments.map((comment) => <CommentRow comment={comment} key={comment.id} />)
+            visibleComments.map((comment) => (
+              <CommentRow
+                comment={comment}
+                key={comment.id}
+                onDelete={
+                  currentUserId !== null && comment.authorId === currentUserId
+                    ? () => confirmDeleteComment(comment.id)
+                    : undefined
+                }
+              />
+            ))
           ) : (
             <Text style={styles.commentState}>No comments yet.</Text>
           )}
@@ -135,9 +209,9 @@ export function CommunityBoardPostCard({ post }: CommunityBoardPostCardProps) {
               <Text style={styles.commentLink}>{createComment.saving ? 'Sending…' : 'Send'}</Text>
             </Pressable>
           </View>
-          {createComment.error ? (
+          {createComment.error || deleteComment.error ? (
             <Text accessibilityRole="alert" style={styles.commentError}>
-              {createComment.error}
+              {createComment.error ?? deleteComment.error}
             </Text>
           ) : null}
         </View>
@@ -158,12 +232,23 @@ function mergeComments(
   });
 }
 
-function CommentRow({ comment }: { comment: CommunityComment }) {
+function CommentRow({ comment, onDelete }: { comment: CommunityComment; onDelete?: () => void }) {
   const author = comment.author?.displayName || comment.author?.username || 'Community member';
 
   return (
     <View style={styles.commentRow}>
-      <Text style={styles.commentAuthor}>{author}</Text>
+      <View style={styles.commentHeader}>
+        <Text style={styles.commentAuthor}>{author}</Text>
+        {onDelete ? (
+          <Pressable
+            accessibilityLabel="Delete comment"
+            accessibilityRole="button"
+            onPress={onDelete}
+          >
+            <Text style={styles.deleteActionText}>Delete</Text>
+          </Pressable>
+        ) : null}
+      </View>
       <Text style={styles.commentBody}>{comment.body}</Text>
     </View>
   );

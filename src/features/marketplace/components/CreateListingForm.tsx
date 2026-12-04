@@ -7,7 +7,12 @@ import { ListingImagePicker } from './ListingImagePicker';
 import { Colors } from '../../../constants/colors';
 import type { ImageUploadProgress } from '../../../lib/db';
 import type { PickedImage } from '../../../lib/pickImage';
-import { toCreateListingInput, validateListingForm } from '../listingForm';
+import {
+  LISTING_DESCRIPTION_MAX,
+  LISTING_TITLE_MAX,
+  toCreateListingInput,
+  validateListingForm,
+} from '../listingForm';
 import type { ListingFormErrors, ListingFormValues } from '../listingForm';
 import { getMarketplaceCategoryLabel } from '../presentation';
 import { suggestPrice } from '../priceSuggestion';
@@ -91,7 +96,7 @@ export function CreateListingForm({
       <TextInput
         accessibilityLabel="Listing title"
         editable={!saving}
-        maxLength={100}
+        maxLength={LISTING_TITLE_MAX}
         onChangeText={(value) => handleFieldChange('title', value)}
         placeholder="What are you selling?"
         placeholderTextColor={Colors.textMuted}
@@ -104,6 +109,7 @@ export function CreateListingForm({
       <TextInput
         accessibilityLabel="Listing description"
         editable={!saving}
+        maxLength={LISTING_DESCRIPTION_MAX}
         multiline
         onChangeText={(value) => handleFieldChange('description', value)}
         placeholder="Add useful details for buyers"

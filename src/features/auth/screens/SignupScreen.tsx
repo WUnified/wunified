@@ -13,20 +13,29 @@ import {
 import type { ImageSourcePropType } from 'react-native';
 
 import { authScreenStyles as styles } from './AuthScreen.styles';
+import { SignupConsent } from './SignupConsent';
 import { Colors } from '../../../constants/colors';
 import { isSupabaseConfigured, supabase } from '../../../lib/supabase';
+import { TERMS_VERSION } from '../../legal';
 import { WSU_EMAIL_HINT, getSignupErrorMessage } from '../wsuEmail';
 
 const wunifiedLogo = require('../../../../assets/wunified-logo.png') as ImageSourcePropType;
 
 type SignupScreenProps = {
   onShowLogin: () => void;
+  onShowTerms: () => void;
+  onShowPrivacy: () => void;
 };
 
-export default function SignupScreen({ onShowLogin }: SignupScreenProps) {
+export default function SignupScreen({
+  onShowLogin,
+  onShowTerms,
+  onShowPrivacy,
+}: SignupScreenProps) {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -48,6 +57,11 @@ export default function SignupScreen({ onShowLogin }: SignupScreenProps) {
       return;
     }
 
+    if (!acceptedTerms) {
+      setMessage('Agree to the Terms of Use and Privacy Policy to create an account.');
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -57,6 +71,8 @@ export default function SignupScreen({ onShowLogin }: SignupScreenProps) {
         options: {
           data: {
             username: username.trim(),
+            // The database records this version and the time on the new profile.
+            terms_version: TERMS_VERSION,
           },
         },
       });
@@ -124,13 +140,20 @@ export default function SignupScreen({ onShowLogin }: SignupScreenProps) {
 
           <TextInput
             autoCapitalize="none"
-            autoComplete="password-new"
+            autoComplete="new-password"
             onChangeText={setPassword}
             placeholder="Password"
             placeholderTextColor={Colors.textDim}
             secureTextEntry
             style={styles.input}
             value={password}
+          />
+
+          <SignupConsent
+            accepted={acceptedTerms}
+            onShowPrivacy={onShowPrivacy}
+            onShowTerms={onShowTerms}
+            onToggle={() => setAcceptedTerms((current) => !current)}
           />
 
           {message ? <Text style={styles.message}>{message}</Text> : null}

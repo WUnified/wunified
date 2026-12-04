@@ -207,6 +207,80 @@ export async function logout(): Promise<void> {
 }
 ```
 
+## Account Deletion (ETH-06)
+
+Profile → **Delete account** opens an in-screen confirmation (not `Alert.alert`, whose
+buttons do nothing on web). Confirming runs `deleteAccount()` in
+`src/features/profile/api.ts`:
+
+1. `deleteCurrentAccount()` (`src/lib/db/account.ts`) reads the user's file paths
+   (avatar, listing/post images, chat media) from their rows, then calls the
+   `delete_my_account()` RPC.
+2. The RPC (`supabase/migrations/20261203000100_delete_own_account.sql`) is
+   `SECURITY DEFINER` and only ever deletes `auth.uid()`. Deleting the auth user
+   cascades through `profiles` to listings, posts, comments, events, RSVPs and chats.
+   Before that it clears what would abort the cascade:
+   - marketplace chats about the user's listings (`chats.listing_id` is `RESTRICT`);
+   - club chats the user owns with no other active club member to take them over;
+   - the user's club memberships, deleted directly so the existing club triggers hand
+     off club chats and delete clubs left without an owner.
+3. Files are removed after the database delete (best-effort), while the access token
+   still authorizes storage. A failed delete leaves files and account untouched.
+4. `signOut({ scope: 'local' })`: the server session died with the user, so a global
+   sign-out would fail.
+
+`clubs.created_by` is now nullable with `ON DELETE SET NULL`: a club that still has
+other owners survives its founder's deletion with no creator. The creator still cannot
+be reassigned or cleared by hand (`prevent_club_creator_change`).
+
+Known limits: group chats the user created are deleted for every member (they cascade
+from `chats.created_by`). There is no grace period or undo.
+## Sign-up Consent (ETH-03/04)
+
+Sign-up shows a short summary of what WUnified stores, then an unticked checkbox: "I agree
+to the Terms of Use and Privacy Policy". The account can't be created until it's ticked.
+
+- The text lives in `src/features/legal/content.ts`, so the sign-up summary and the full
+  documents (`/terms`, `/privacy`, public routes outside the auth groups) can't drift.
+  It was written by the team and was not reviewed by a lawyer or by WSU.
+- The screen sends `terms_version` in the sign-up metadata. The profile-creation trigger
+  (`20261203000200_record_terms_acceptance.sql`) stores it in
+  `profiles.terms_version`, with `terms_accepted_at` taken from the database clock.
+- Students can't change either column afterward, because the profiles grants only allow
+  `username`, `display_name`, and `avatar`.
+- **Changing the terms:** bump `TERMS_VERSION`. Accounts created before this feature (and
+  seed accounts) have nulls. Nothing yet asks existing users to accept a new version; that
+  would be a follow-up (a gate after sign-in when `terms_version` is old or null).
+- The database doesn't *reject* a sign-up without a version, because seed data and
+  integration tests create users directly. The checkbox is the enforcement.
+## Where the Session Is Stored (SYS-07)
+
+`src/lib/supabase.ts` passes `sessionStorage` to the Supabase client. Which file that
+comes from depends on the platform:
+
+- `src/lib/sessionStorage.native.ts` (iOS/Android builds and the iOS Jest preset) exports
+  the secure adapter from `secureSessionStorage.ts`.
+- `src/lib/sessionStorage.ts` (web, and Node, where the `*.int.test.ts` suites run)
+  exports AsyncStorage. Keeping `expo-secure-store` out of this file matters: it needs the
+  app runtime, so importing it from `supabase.ts` breaks every database test (the first
+  version of #94 did exactly that).
+
+- **iOS and Android:** the session (access and refresh tokens) lives in the Keychain
+  (iOS) or Keystore-backed storage (Android) through `expo-secure-store`, not in
+  AsyncStorage, which is a plain-text file.
+- **Web:** unchanged (browser storage). SecureStore doesn't run on web, and a web page has
+  no secure enclave to use.
+- A session is bigger than SecureStore's 2048-byte guidance, so it is split into
+  1,800-character chunks (`<key>.0`, `<key>.1`, …) with the count in `<key>.chunks`,
+  written last. A missing chunk reads as signed out rather than a truncated session.
+- `keychainAccessible: AFTER_FIRST_UNLOCK`, so the background token refresh still works
+  while the phone is locked.
+- **Upgrade path:** if nothing is in SecureStore, `getItem` checks AsyncStorage, moves the
+  session into SecureStore, and deletes the plain-text copy. Students stay signed in.
+  Verified on the iOS simulator on 2026-12-03.
+- `expo-secure-store` is in Expo Go. A development or production build needs a rebuild,
+  because the package adds a config plugin in `app.json`.
+
 ## Testing Auth Flows
 
 See [`testing-strategy.md`](testing-strategy.md) for the full rules. Auth behaviour is

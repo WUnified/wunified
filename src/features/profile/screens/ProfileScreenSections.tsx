@@ -40,7 +40,7 @@ type ProfileEditSectionProps = {
 
 type ProfileDisplaySectionProps = {
   profile: ProfileRecord;
-  signOutButton: ReactNode;
+  accountActions: ReactNode;
   onEdit: () => void;
 };
 
@@ -187,7 +187,7 @@ export function ProfileEditSection({
 
 export function ProfileDisplaySection({
   profile,
-  signOutButton,
+  accountActions,
   onEdit,
 }: ProfileDisplaySectionProps) {
   const insets = useSafeAreaInsets();
@@ -203,6 +203,7 @@ export function ProfileDisplaySection({
         <View style={[styles.card, styles.headerCard]}>
           {getAvatarUrl(profile.avatar) ? (
             <Image
+              accessibilityRole="image"
               accessibilityLabel={`${profile.display_name}'s avatar`}
               source={{ uri: getAvatarUrl(profile.avatar) ?? undefined }}
               style={[styles.avatar, styles.avatarImage]}
@@ -261,7 +262,7 @@ export function ProfileDisplaySection({
           >
             <Text style={styles.buttonLabel}>Edit profile</Text>
           </Pressable>
-          {signOutButton}
+          {accountActions}
         </View>
       </ScrollView>
     </SafeAreaView>
