@@ -1,19 +1,12 @@
 import { useRouter } from 'expo-router';
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  Pressable,
-  RefreshControl,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import type { ImageSourcePropType } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { styles } from './MyListingsScreen.styles';
 import { IconButton } from '../../../components/IconButton';
 import { Colors } from '../../../constants/colors';
+import { confirmDestructive } from '../../../lib/confirmDestructive';
 import { MyListingRow } from '../components/MyListingRow';
 import { useMyListings } from '../myListings.hooks';
 import type { MarketplaceListing } from '../types';
@@ -32,14 +25,12 @@ export function MyListingsScreen() {
   }
 
   function confirmRemove(listing: MarketplaceListing) {
-    Alert.alert('Remove listing?', `"${listing.title}" will no longer appear in the marketplace.`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Remove',
-        style: 'destructive',
-        onPress: () => void changeStatus(listing.id, 'archived'),
-      },
-    ]);
+    confirmDestructive({
+      title: 'Remove listing?',
+      message: `"${listing.title}" will no longer appear in the marketplace.`,
+      confirmLabel: 'Remove',
+      onConfirm: () => void changeStatus(listing.id, 'archived'),
+    });
   }
 
   function renderEmpty() {
