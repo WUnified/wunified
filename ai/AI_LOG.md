@@ -117,6 +117,19 @@ single-line tweaks, and doc-only changes are not logged.
 **Summary:** Students can permanently delete their account from Profile. One RPC deletes the
 caller's auth user and everything that cascades from it; the app then removes their files
 and clears the local session.
+## 2026-12-03 — Terms and Privacy acceptance at sign-up (ETH-03/04)
+
+**Prompt:** "lets do 1 and 2" (1 = data summary plus Terms/Privacy acceptance at sign-up)
+
+**Files changed:**
+- [../supabase/migrations/20261203000200_record_terms_acceptance.sql](../supabase/migrations/20261203000200_record_terms_acceptance.sql) — `profiles.terms_version`/`terms_accepted_at`; the sign-up trigger records them
+- [../src/features/legal/](../src/features/legal/) — Terms of Use, Privacy Policy, data summary, `LegalDocumentScreen`; routes [../app/terms.tsx](../app/terms.tsx), [../app/privacy.tsx](../app/privacy.tsx)
+- [../src/features/auth/screens/SignupConsent.tsx](../src/features/auth/screens/SignupConsent.tsx) and [SignupScreen.tsx](../src/features/auth/screens/SignupScreen.tsx), [../app/(auth)/signup.tsx](<../app/(auth)/signup.tsx>) — summary, required checkbox, links; sends `terms_version`
+- [../src/types/database.ts](../src/types/database.ts) — new profile columns
+- Tests: [AuthScreens.test.tsx](../src/features/auth/screens/AuthScreens.test.tsx), [LegalDocumentScreen.test.tsx](../src/features/legal/screens/LegalDocumentScreen.test.tsx), [profiles.int.test.ts](../src/lib/db/profiles.int.test.ts), [../e2e/journeys.e2e.ts](../e2e/journeys.e2e.ts) (sign-up ticks the box); docs: [../knowledge/auth-session-management.md](../knowledge/auth-session-management.md)
+
+**Summary:** Sign-up now summarizes the data WUnified stores and requires agreeing to the
+Terms of Use and Privacy Policy; the database records which version was accepted and when.
 
 ## 2026-11-05 — Playwright journeys on every PR
 
