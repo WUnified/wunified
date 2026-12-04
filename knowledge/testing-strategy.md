@@ -321,6 +321,12 @@ Examples: [`chat.int.test.ts`](../src/lib/db/chat.int.test.ts) (RPCs + membershi
 integration layer proves (pure ones like `imagePaths.ts` still count). `coverageThreshold.global.lines` (65%) is a floor that catches a
 real drop, not a goal.
 
+The goal is the Senior Design requirement SYS-08: **85% unit line coverage**. On
+2026-12-03 it reached 86.0%, up from 78.1%. The gain came from new tests for the chat
+feature API, `ConversationScreen`, `ProfileScreen`, and the clubs API. The floor stays at
+65% so an unrelated PR isn't blocked near a deadline. Check the real number in the CI
+`coverage-report` artifact before a release.
+
 `npm run test:check` runs in the `quality` CI job and fails if a `src/lib/db` module has no
 `.int.test.ts`. Modules with no Supabase access are exempt, each with a reason, in
 [`scripts/test/check-integration-coverage.js`](../scripts/test/check-integration-coverage.js).
