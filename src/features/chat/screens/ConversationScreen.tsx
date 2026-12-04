@@ -150,7 +150,9 @@ export function ConversationScreen({ chatId }: ConversationScreenProps) {
       {listing ? (
         <ChatListingCard
           listing={listing}
-          onPress={() => router.navigate({ pathname: '/', params: { listingId: listing.id } })}
+          onPress={() =>
+            router.push({ pathname: '/listings/[listingId]', params: { listingId: listing.id } })
+          }
         />
       ) : null}
 

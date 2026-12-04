@@ -19,6 +19,7 @@
     "test:e2e": "node scripts/test/run-e2e.js",
     "test:check": "node scripts/test/check-integration-coverage.js",
     "test:integration:dev": "jest --selectProjects integration --runInBand",
+    "admin": "tsx scripts/admin/index.ts",
     "dev:up": "docker compose up",
     "dev:down": "docker compose down",
     "dev:reset": "docker compose down -v && docker compose up",
@@ -84,6 +85,7 @@
     "prettier": "3.9.6",
     "react-test-renderer": "19.3.0",
     "supabase": "^2.76.12",
+    "tsx": "4.23.15",
     "typescript": "~6.0.3",
     "typescript-eslint": "8.72.1"
   },

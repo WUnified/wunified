@@ -224,8 +224,10 @@ buttons do nothing on web). Confirming runs `deleteAccount()` in
    - club chats the user owns with no other active club member to take them over;
    - the user's club memberships, deleted directly so the existing club triggers hand
      off club chats and delete clubs left without an owner.
-3. Files are removed after the database delete (best-effort), while the access token
-   still authorizes storage. A failed delete leaves files and account untouched.
+3. Files are removed after the database delete (best-effort). Storage policies may
+   prevent cleanup after related rows are deleted, and reported chat attachments are
+   pinned as moderation evidence. Failed cleanup can leave files behind; API errors
+   are logged without file paths, but Storage may silently omit unauthorized objects.
 4. `signOut({ scope: 'local' })`: the server session died with the user, so a global
    sign-out would fail.
 
@@ -233,8 +235,11 @@ buttons do nothing on web). Confirming runs `deleteAccount()` in
 other owners survives its founder's deletion with no creator. The creator still cannot
 be reassigned or cleared by hand (`prevent_club_creator_change`).
 
-Known limits: group chats the user created are deleted for every member (they cascade
-from `chats.created_by`). There is no grace period or undo.
+Write-restricted users can delete their own account through the same RPC without
+regaining other write permissions. Report snapshots, reported chat attachments, and
+moderation records may remain after deletion; no automatic retention period is set.
+Group chats the user created are deleted for every member (they cascade from
+`chats.created_by`). There is no grace period or undo.
 ## Sign-up Consent (ETH-03/04)
 
 Sign-up shows a short summary of what WUnified stores, then an unticked checkbox: "I agree

@@ -691,9 +691,10 @@ The full workflow is in [CONTRIBUTING.md](../CONTRIBUTING.md) and the coding rul
 
 ## 12. Known limitations
 
-- The Home dashboard's notifications, upcoming events, and organization activity
-  sections use presentation-only sample data (`src/features/home/homeDashboardMockData.ts`).
-- Profile follower and post counts are placeholders; there is no follows table yet.
+- Home "notifications" are derived from data that already exists (unread chats and events
+  you're going to this week); there is no notifications table or push notifications.
+- Saved listings (the heart) live only in the Marketplace screen's state and reset when
+  the app reloads; there is no saved-listings table yet.
 - Clubs (join requests, roles, member management) are complete in the database,
   repositories, and feature hooks, with tests, but have no screens yet. (Listing status
   changes have one: My listings.)

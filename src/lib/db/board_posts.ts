@@ -300,6 +300,7 @@ export class BoardPostsRepository {
     const { data, error } = await this.getClient()
       .from('board_posts')
       .select(POST_COLUMNS)
+      .eq('moderation_hidden', false)
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
       // PostgREST ranges are inclusive at both ends; the extra row detects more data.
@@ -317,6 +318,21 @@ export class BoardPostsRepository {
     };
   }
 
+  /** One post with its author and comment count; null when it doesn't exist. */
+  async getPost(postId: string): Promise<BoardPostDto | null> {
+    const { data, error } = await this.getClient()
+      .from('board_posts')
+      .select(POST_COLUMNS)
+      .eq('id', postId)
+      .maybeSingle();
+    if (error) throw this.mapSupabaseError('load', 'board post', error);
+    if (!data) return null;
+
+    const row = data as unknown as BoardPostRow;
+    const authors = await this.getAuthors([row.author_id]);
+    return mapBoardPost(row, authors);
+  }
+
   async listComments(
     postId: string,
     options: BoardPageOptions = {},
@@ -330,6 +346,7 @@ export class BoardPostsRepository {
       .from('board_comments')
       .select(COMMENT_COLUMNS)
       .eq('post_id', postId)
+      .eq('moderation_hidden', false)
       .order('created_at', { ascending: true })
       .order('id', { ascending: true })
       .range(offset, offset + pageSize);

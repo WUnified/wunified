@@ -208,9 +208,30 @@ Senior Design I requirement per PR. Each has a full prompt entry in
 | [#92](https://github.com/WUnified/wunified/pull/92) | Unit line coverage from 78% to 86% | "yes continue while we wait" | 4 |
 | [#93](https://github.com/WUnified/wunified/pull/93) | Terms of Use and Privacy Policy acceptance at sign-up | "lets do 1 and 2" (item 1) | 3 |
 | [#94](https://github.com/WUnified/wunified/pull/94) | Session tokens in the phone's secure storage | "lets do 1 and 2" (item 2) | 1 |
+| [#95](https://github.com/WUnified/wunified/pull/95) | Prices, photos, tab bar overlap, event order, date and time pickers | "lets start, walk me through this to make this process easy for me" (UI review, "looks broken" group) | 7 |
+| [#96](https://github.com/WUnified/wunified/pull/96) | Real data on Home, Profile, and board posts | Same session as #95 ("feels fake" group) | 10 |
+| [#97](https://github.com/WUnified/wunified/pull/97) | No repeated listings, compact calendar, tidier Profile | Same session as #95 (polish group) | 2 |
 
-All twelve Prototype 4 PRs (#83 to #94) were reviewed with Claude Code on 2026-12-03 at
-Ronish Rasaily's request; the findings are posted as review comments on each PR.
+Tammy Vu's PRs from the same night, also with Claude Code:
+
+| PR | Change | Prompt (from `ai/AI_LOG.md`) | Test files touched |
+|---|---|---|---|
+| [#98](https://github.com/WUnified/wunified/pull/98) | Saved listings dropdown | "implement a dropdown that appears when the user clicks the basket icon…" (moved to its own heart button during review so it could merge with #84) | 1 |
+| [#99](https://github.com/WUnified/wunified/pull/99) | Static background gradient, and the web tab-overlap fix it needed | "Analyze the existing WUnified codebase and implement a subtle, static gradient on the application background…" | 0 |
+
+Keaton Stwalley's PR from the same night (open at the time of writing):
+
+| PR | Change | Prompt | Test files touched |
+|---|---|---|---|
+| [#100](https://github.com/WUnified/wunified/pull/100) | Reporting and moderation for listings, board content, and chat messages; user write restrictions; admin CLI | See its entries in [`ai/AI_LOG.md`](ai/AI_LOG.md) | 8 |
+
+All Prototype 4 PRs (#83 to #99) were reviewed with Claude Code on 2026-12-03 at Ronish
+Rasaily's request; the findings are posted as review comments on each PR. The same session
+added the web confirm dialog to #84, #85, and #86, fixed the data-export download in #90,
+gave #98 its own button, and resolved the merge conflicts between the last PRs. It also
+checked #100 against everything merged that night (static checks, all test layers, and a
+dry run of its migrations against the hosted database), which found and fixed one break:
+the data export from #90 no longer typechecked once #100 added `moderation_hidden` columns.
 
 ## 5. Review policy and sign-off
 

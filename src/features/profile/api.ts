@@ -111,9 +111,10 @@ export async function deleteAccount(): Promise<void> {
 
   await Promise.all(
     (Object.entries(files) as [StorageBucket, string[]][]).map(([bucket, paths]) =>
-      // Best-effort: the account is already gone, and an orphaned file is not
-      // reachable from anything the app shows.
-      storageRepository.remove(bucket, paths).catch(() => undefined),
+      // The account is already gone, so cleanup failures cannot undo deletion.
+      storageRepository.remove(bucket, paths).catch(() => {
+        console.warn(`Account deleted, but ${bucket} file cleanup failed.`);
+      }),
     ),
   );
 

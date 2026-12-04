@@ -1,22 +1,21 @@
 # Validation Report
 
-WUnified, Prototype 4 (v1.0.0 release candidate). The test counts and coverage below come
-from the run archived in [`docs/validation/2026-12-03/`](validation/2026-12-03/): one log
-per step plus `summary.txt`, which records the exact commit tested. The performance and
-accessibility measurements were taken on December 2, 2026, against the same code without
-the December 3 probe and monitoring additions, which don't change what the browser loads.
+WUnified, Prototype 4 (v1.0.0). The test counts and coverage below come from the run
+archived in [`docs/validation/2026-12-03/`](validation/2026-12-03/), taken on `main` after
+every Prototype 4 feature PR through #99 merged: one log per step plus `summary.txt`,
+which records the exact commit tested. The performance and accessibility measurements
+were taken on December 2, 2026, before the last UI PRs, and were not repeated.
 
-**Re-run before tagging.** Run `npm run validate:archive` on the final `main` commit
-(after the Prototype 4 feature PRs #84 to #94 merge). It writes a new dated folder under
-`docs/validation/`; copy its counts into the summary table below and commit both.
+To refresh this report, run `npm run validate:archive`; it writes a new dated folder under
+`docs/validation/`.
 
 ## Summary
 
 | Area | Result | Status |
 |---|---|---|
 | Static checks (types, lint, format, test coverage map) | All pass | Pass |
-| Unit tests | 366 of 366 passed, 62 suites; 78.1% line coverage | Pass |
-| API integration tests | 166 of 166 passed, 10 suites, against a real Postgres + auth stack | Pass |
+| Unit tests | 538 of 538 passed, 81 suites; 85.9% line coverage | Pass |
+| API integration tests | 192 of 192 passed, 13 suites, against a real Postgres + auth stack | Pass |
 | End-to-end tests | 18 of 18 user journeys passed in Chromium | Pass |
 | Performance | API reads p95 under 15 ms locally; Lighthouse performance 90 desktop, 50 mobile | Pass, with findings |
 | Security | Row-level security on all 13 tables, 47 access-rule tests pass, secret scan in CI; 8 dependency advisories, none in the shipped bundle | Pass, with findings |
@@ -41,16 +40,16 @@ npm run typecheck && npm run lint && npm run format:check && npm run test:check
 npm test -- --coverage
 ```
 
-**366 passed, 0 failed, 0 skipped** in 62 suites (Jest 30, `jest-expo` preset, React Native
+**538 passed, 0 failed, 0 skipped** in 81 suites (Jest 30, `jest-expo` preset, React Native
 Testing Library). Unit tests run with no network or database: each checks one function, hook,
 or component, with the repository layer mocked.
 
 | Coverage (unit tests only) | % |
 |---|---|
-| Statements | 76.91 |
-| Branches | 68.23 |
-| Functions | 71.56 |
-| Lines | 78.10 |
+| Statements | 84.41 |
+| Branches | 73.59 |
+| Functions | 82.07 |
+| Lines | 85.86 |
 
 The repositories in `src/lib/db` are deliberately covered by the integration suite instead of
 mocks, so these figures understate how much of the code is exercised overall.
@@ -61,22 +60,11 @@ mocks, so these figures understate how much of the code is exercised overall.
 npm run test:integration
 ```
 
-**166 passed, 0 failed** in 10 suites. Each run starts a fresh, throwaway Docker stack
+**192 passed, 0 failed** in 13 suites. Each run starts a fresh, throwaway Docker stack
 (Postgres 15, the local stack's version, with every migration applied, GoTrue auth, PostgREST, storage, and the nginx
 gateway), signs real users in, and calls the same repository classes the app uses.
 
-| Suite | Tests |
-|---|---|
-| `club_memberships.int.test.ts` | 36 |
-| `chat.int.test.ts` | 30 |
-| `storage.int.test.ts` | 21 |
-| `clubs.int.test.ts` | 17 |
-| `listings.int.test.ts` | 16 |
-| `events.int.test.ts` | 13 |
-| `profiles.int.test.ts` | 11 |
-| `board_posts.int.test.ts` | 9 |
-| `wsuVerification.int.test.ts` | 8 |
-| `chatInbox.int.test.ts` | 5 |
+Per-suite results are in [`integration.log`](validation/2026-12-03/integration.log).
 
 ## 4. End-to-end tests
 

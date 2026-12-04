@@ -154,6 +154,7 @@ export class ListingsRepository {
       .from('market_listings')
       .select(LISTING_SELECT)
       .eq('status', 'active')
+      .eq('moderation_hidden', false)
       .order('created_at', { ascending: false });
 
     if (error) {
@@ -209,7 +210,7 @@ export class ListingsRepository {
 
   /**
    * Loads one listing by ID, whatever its status, so a chat can still show a listing
-   * after it sells. The select policy lets any signed-in user read any listing.
+   * after it sells. Hidden listings are only visible to their seller and admins.
    * @returns The listing with its seller DTO, or null when no listing has that ID.
    * @throws ListingsRepositoryError when Supabase is unavailable or the query fails.
    */

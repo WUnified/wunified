@@ -30,6 +30,10 @@ makes a doc here wrong, fix the doc in the same PR.
 | [marketplace-search.md](marketplace-search.md) | How Marketplace search matches, grades, and orders listings. |
 | [marketplace-price-suggestion.md](marketplace-price-suggestion.md) | How new listings get a suggested price from comparable listings. |
 | [home-dashboard.md](home-dashboard.md) | Where Home's notifications, events and clubs, board comment counts, and Profile stats come from. |
+| [listing-moderation.md](listing-moderation.md) | Listing reports, admin decisions, visibility, and limitations. |
+| [content-moderation.md](content-moderation.md) | Board and private-message reports, evidence retention, and admin access. |
+| [user-moderation.md](user-moderation.md) | User write restrictions and cross-content moderation history. |
+| [admin-cli.md](admin-cli.md) | Temporary command-line administration workflow. |
 | [testing-strategy.md](testing-strategy.md) | Unit vs. API integration tests: when each is required, how to write them, style. |
 
 ## Deep dives

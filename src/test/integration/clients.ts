@@ -17,6 +17,14 @@ export const SEED = {
       id: '10000000-0000-0000-0000-000000000101',
       email: 'unverified.tester@outside.test',
     },
+    moderator: {
+      id: '10000000-0000-0000-0000-000000000102',
+      email: 'moderator@example.test',
+    },
+    moderator2: {
+      id: '10000000-0000-0000-0000-000000000103',
+      email: 'moderator2@example.test',
+    },
   },
   listings: {
     mayaTextbooks: '20000000-0000-0000-0000-000000000001',

@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 import LoginScreen from './LoginScreen';
 import SignupScreen from './SignupScreen';
+import { TERMS_VERSION } from '../../legal';
 
 const mockSignUp = jest.fn<(...args: unknown[]) => Promise<unknown>>();
 
@@ -98,7 +99,7 @@ describe('auth screens', () => {
       render(<SignupScreen onShowLogin={noop} onShowPrivacy={noop} onShowTerms={noop} />);
 
       expect(screen.getByText('What WUnified stores')).toBeTruthy();
-      expect(screen.getByText(/visible only to the people in that chat/)).toBeTruthy();
+      expect(screen.getByText(/admins can review individually reported messages/)).toBeTruthy();
       expect(screen.getByRole('checkbox').props.accessibilityState).toEqual({ checked: false });
     });
 
@@ -127,7 +128,7 @@ describe('auth screens', () => {
         expect(mockSignUp).toHaveBeenCalledWith({
           email: 'student@wichita.edu',
           password: 'long-enough',
-          options: { data: { username: 'shocker', terms_version: '2026-12-03' } },
+          options: { data: { username: 'shocker', terms_version: TERMS_VERSION } },
         }),
       );
     });

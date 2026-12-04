@@ -6,7 +6,7 @@
  * Stored on the profile at sign-up. Change it whenever the text below changes in a way
  * a student would care about, so the team can tell who agreed to which version.
  */
-export const TERMS_VERSION = '2026-12-03';
+export const TERMS_VERSION = '2026-12-03-moderation';
 
 export type LegalSection = { heading: string; body: string[] };
 export type LegalDocument = { title: string; updated: string; sections: LegalSection[] };
@@ -16,7 +16,7 @@ export const DATA_SUMMARY: string[] = [
   'Your WSU email and a password (stored hashed, never readable by us).',
   'Your username, display name, and optional profile photo, shown to other students.',
   'What you post: listings, board posts and comments, events, RSVPs, and club memberships.',
-  'Your chat messages and photos, visible only to the people in that chat.',
+  'Your chat messages and photos, visible to chat members; admins can review individually reported messages and attachments.',
 ];
 
 export const TERMS_OF_USE: LegalDocument = {
@@ -52,7 +52,7 @@ export const TERMS_OF_USE: LegalDocument = {
     {
       heading: 'Your content',
       body: [
-        'You own what you post. You let WUnified store it and show it to other signed-in students so the app can work. Deleting a post, listing, or your account removes it.',
+        'You own what you post. You let WUnified store it and show it to other signed-in students so the app can work. Deleting content or your account removes it from the app, but reported evidence and moderation records may be retained.',
       ],
     },
     {
@@ -82,13 +82,13 @@ export const PRIVACY_POLICY: LegalDocument = {
       heading: 'Who can see it',
       body: [
         'Other signed-in students can see your username, display name, profile photo, WSU-verified badge, and what you post publicly: listings, board posts, comments, events, and club memberships.',
-        'Chat messages and chat photos are visible only to members of that chat. Your email address is never shown to other students.',
+        'Chat messages and chat photos are visible to members of that chat. Administrators can also review individually reported messages and their reported attachments, but do not have general access to conversations. Your email address is never shown to other students.',
       ],
     },
     {
       heading: 'How we use it',
       body: [
-        'Only to run the app: signing you in, confirming you are a WSU student, and showing your content to other students. We do not sell your data, show ads, or share it with anyone else.',
+        'To run and moderate the app: signing you in, confirming you are a WSU student, showing your content to other students, and reviewing reports. We do not sell your data or show ads.',
       ],
     },
     {
@@ -100,7 +100,7 @@ export const PRIVACY_POLICY: LegalDocument = {
     {
       heading: 'Your choices',
       body: [
-        'You can edit your profile at any time. From your Profile you can download a copy of your data or permanently delete your account, which removes your profile, posts, listings, events, chats, and photos.',
+        'You can edit your profile at any time. From your Profile you can download a copy of your data or permanently delete your account, which removes your profile and content from the app. Report snapshots, reported chat attachments, and moderation records may remain after deletion, with no automatic retention period currently set. File deletion is best-effort, so other files may also remain if cleanup fails.',
       ],
     },
     {

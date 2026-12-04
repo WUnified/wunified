@@ -80,6 +80,19 @@ describe('BoardPostsRepository against the local stack', () => {
       expect(comment.author?.username).toBe('jordan_l');
     });
 
+    it('loads one post with its author and comment count, or null when missing', async () => {
+      const repository = new BoardPostsRepository(maya);
+      const post = await repository.createPost({ title: `Single ${uniqueSuffix()}`, body: 'Hi.' });
+      await new BoardPostsRepository(jordan).createComment({ post_id: post.id, body: 'Hey' });
+
+      await expect(repository.getPost(post.id)).resolves.toMatchObject({
+        id: post.id,
+        commentCount: 1,
+        author: { username: 'maya_t' },
+      });
+      await expect(repository.getPost('00000000-0000-4000-8000-000000000000')).resolves.toBeNull();
+    });
+
     it("counts each post's comments in the feed", async () => {
       const repository = new BoardPostsRepository(maya);
       const post = await repository.createPost({ title: `Counted ${uniqueSuffix()}`, body: 'Hi.' });
