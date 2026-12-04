@@ -6,7 +6,6 @@
 ![Expo SDK 58](https://img.shields.io/badge/Expo_SDK-58-000020?logo=expo)
 ![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres_+_RLS-3FCF8E?logo=supabase&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-543_passing-brightgreen)
 
 **The campus marketplace and social hub for Wichita State students.** Buy and sell with
 other Shockers, post to the community board, find and RSVP to campus events, run your
@@ -37,12 +36,12 @@ Built by Team Campus Core for WSU Senior Design II (CS 598).
 
 | Area | What you can do |
 |---|---|
-| **Marketplace** | Browse, search, sort, and filter listings by category (textbooks, housing, tickets, services, general); a "Recommended" ranking; post a listing with up to 5 photos and a suggested price; message the seller in one tap |
-| **Home** | The community board feed: posts with photos and comments, plus quick links |
-| **Community** | Campus events with date and location filters, RSVP and My Events, and event creation |
+| **Marketplace** | Browse, search, sort, and filter listings by category (textbooks, housing, tickets, services, general) and price range; a "Recommended" ranking; post a listing with up to 5 photos and a suggested price; message the seller in one tap; **My listings** to mark items sold or remove them |
+| **Home** | The community board feed: posts with photos and comments, plus quick links; delete your own posts and comments |
+| **Community** | Campus events with date and location filters, RSVP and My Events, event creation, and editing or deleting events you organize |
 | **Chat** | Direct, group, club, and marketplace conversations; photos; unread counts; inbox search; live updates |
-| **Profile** | Display name, username, avatar, and your WSU-verified badge |
-| **Trust** | Only `@wichita.edu` / `@shockers.wichita.edu` addresses can sign up, and posting requires a confirmed email. Every table is protected by row-level security. |
+| **Profile** | Display name, username, avatar, and your WSU-verified badge; download a copy of your data; permanently delete your account |
+| **Trust** | Only `@wichita.edu` / `@shockers.wichita.edu` addresses can sign up, sign-up requires agreeing to the Terms of Use and Privacy Policy, and posting requires a confirmed email. Every table is protected by row-level security, and on phones the login session is kept in the device's secure storage. |
 
 Out of scope by design: academic tools (schedules, finances, degree planning, myWSU).
 
@@ -55,19 +54,26 @@ Out of scope by design: academic tools (schedules, finances, degree planning, my
    tap **Message seller** to start a conversation about that item.
 3. **Sell something.** On **Marketplace**, tap the **Create listing** button, add up to five photos, a
    title, description, category, and price (WUnified suggests a price from similar
-   listings).
+   listings). Tap the **My listings** button at the top of Marketplace to mark an item
+   sold or remove it.
 4. **Post to the community.** On **Home**, tap **Create a post**, add a title, message,
-   and optional photos. Tap any post to read and add comments.
+   and optional photos. Tap any post to read and add comments. Your own posts and
+   comments have a **Delete** action.
 5. **Find events.** On **Community**, browse **Discover**, filter by date or location,
    tap **Going** to RSVP, and see your list under **My Events**. Tap **Create event** to
-   host one.
+   host one; events you organize show **Edit** and **Delete**.
 6. **Chat.** On **Chat**, start a direct or group conversation, search your inbox, or
    open your marketplace and club chats. Attach photos with the photo button.
-7. **Edit your profile.** On **Profile**, tap **Edit** to change your display name or
-   photo, or **Sign out**.
+7. **Manage your account.** On **Profile**, tap **Edit profile** to change your display
+   name or photo, **Download my data** for a JSON copy of everything you've posted,
+   **Delete account** to remove it permanently, or **Sign out**.
 
-**Showcase demo account:** `demo@example.test` / `wunified-test-password` (loaded by
-`supabase/seed.sql`; not available once the demo data is removed).
+**Showcase demo account:** `demo@example.test` / `wunified-test-password`. It comes from
+the demo data in `supabase/seed.sql` and works on the local stack and the release image
+run with `--profile prod`. On the live site it exists only while the showcase demo data
+is loaded, and it is removed afterwards (see
+[DEPLOYMENT.md](docs/DEPLOYMENT.md#1-backend-hosted-supabase)), because a published
+password must not stay valid in production.
 
 ## Get the app
 
@@ -174,14 +180,17 @@ npm run test:check         # every src/lib/db module has an integration suite
 npm run typecheck && npm run lint && npm run format:check
 ```
 
-| Layer | Tests | What's real |
-|---|---|---|
-| Unit | 359 | One function, hook, or component |
-| API integration | 166 | Repositories, auth, access rules, and SQL against a real database |
-| End-to-end | 18 | The web app in a real browser against a real database |
+| Layer | What's real |
+|---|---|
+| Unit | One function, hook, or component |
+| API integration | Repositories, auth, access rules, and SQL against a real database |
+| End-to-end | The web app in a real browser against a real database |
 
-Results for unit, integration, end-to-end, performance, security, and accessibility
-testing are in the [validation report](docs/VALIDATION_REPORT.md).
+`npm run validate:archive` runs every layer and saves the raw logs to
+`docs/validation/<date>/`. Current counts and the unit, integration, end-to-end,
+performance, security, and accessibility results are in the
+[validation report](docs/VALIDATION_REPORT.md), with the raw logs in
+[`docs/validation/`](docs/validation/).
 
 Every pull request and push to `main` runs [`ci.yml`](.github/workflows/ci.yml):
 `quality` (typecheck, lint, format, coverage), `api-integration`, `e2e`, `secret-scan`
@@ -197,13 +206,15 @@ Route (app/) → Screen → Feature hook → Feature api → Repository (src/lib
 ```
 
 - **Client:** Expo SDK 58, React Native 0.88, React 19, TypeScript strict, Expo Router.
-- **Backend:** Supabase Auth, PostgREST, Storage, and Realtime over PostgreSQL 15. No
+- **Backend:** Supabase Auth, PostgREST, Storage, and Realtime over PostgreSQL (15 in the
+  local Docker stack, 17 on hosted Supabase). No
   custom server: row-level security and `security definer` SQL functions enforce the
   rules.
 - **Data access:** one repository class per domain in `src/lib/db/`, the only code that
   touches Supabase.
-- **Monitoring:** Sentry error reporting (when `EXPO_PUBLIC_SENTRY_DSN` is set), container
-  health probes, and an uptime monitor.
+- **Monitoring:** Sentry error reporting (when `EXPO_PUBLIC_SENTRY_DSN` is set), liveness
+  and readiness probes at `/healthz` and `/readyz` on both the live site (Cloudflare Pages
+  Functions) and the release container (nginx), and an uptime monitor.
 
 The [maintenance manual](docs/MAINTENANCE_MANUAL.md) has the full architecture, component
 structure, ERD, API specification, operations guide, and contributor guidelines. Topic
@@ -213,8 +224,9 @@ notes live in [`knowledge/`](knowledge/README.md).
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) (branches, Conventional Commits, PR checklist) and
 [AGENTS.md](AGENTS.md) (coding rules). Development is AI-assisted with human review of
-every diff; AI use is recorded in [AI_USAGE_LOG.md](AI_USAGE_LOG.md), and agent runbooks
-are in [`ai/skills/`](ai/skills/).
+every diff. Each PR adds its prompt to [`ai/AI_LOG.md`](ai/AI_LOG.md), the running
+per-change log; [AI_USAGE_LOG.md](AI_USAGE_LOG.md) is the semester summary compiled from it
+and from git history. Agent runbooks are in [`ai/skills/`](ai/skills/).
 
 ## Team
 

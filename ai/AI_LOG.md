@@ -38,6 +38,21 @@ single-line tweaks, and doc-only changes are not logged.
 
 ---
 
+## 2026-12-03 — Prototype 4 audit fixes: live probes, Sentry check, validation archive
+
+**Prompt:** "check my PR and audit it, give me a summary of whats wrong or needs changed", then "fix all issues and remove all placeholders in the readme ailog and more"
+
+**Files changed:**
+- [../functions/healthz.ts](../functions/healthz.ts), [../functions/readyz.ts](../functions/readyz.ts), [../functions/readyz.test.ts](../functions/readyz.test.ts) — liveness and readiness probes on Cloudflare Pages
+- [../src/lib/monitoring.ts](../src/lib/monitoring.ts), [../app/_layout.tsx](../app/_layout.tsx), [../src/lib/monitoring.test.ts](../src/lib/monitoring.test.ts) — `?sentry-test` smoke event
+- [../.github/workflows/deploy-web.yml](../.github/workflows/deploy-web.yml) — deploy `main` to Cloudflare Pages when the Cloudflare secrets exist
+- [../scripts/validation/run-all.sh](../scripts/validation/run-all.sh), [../docs/validation/](../docs/validation/) — run every test layer and archive the raw logs
+- [../README.md](../README.md), [../AI_USAGE_LOG.md](../AI_USAGE_LOG.md), [../docs/](../docs/) — placeholders filled, December features and PRs, corrected facts
+
+**Summary:** Closes the gaps the Prototype 4 audit found: the live site now has health
+probes, monitoring has a working smoke test, and the validation report is backed by
+archived raw logs.
+
 ## 2026-11-05 — Playwright journeys on every PR
 
 **Prompt:** "Add a Playwright suite covering the critical journeys, running on every PR, as the honeycomb's top layer. Keep changed files to a minimum."

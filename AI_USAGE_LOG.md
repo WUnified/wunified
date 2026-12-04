@@ -5,10 +5,11 @@ the v1.0.0-RELEASE tag). It answers, for every change: which AI tool was used, w
 was asked, what it generated, what humans changed afterwards, and how the result was
 validated.
 
-> **Status: compiled from repository records on 2026-12-02. Sections marked TEAM TO
-> COMPLETE need each teammate's input before the final submission.** Nothing in this file
-> is estimated or reconstructed from memory: every row comes from git history, GitHub
-> pull request data, or the prompt entries in [`ai/AI_LOG.md`](ai/AI_LOG.md).
+> **Status: compiled from repository records on 2026-12-02 and brought up to date on
+> 2026-12-03 for the v1.0.0-RELEASE tag.** Nothing in this file is estimated or
+> reconstructed from memory: every row comes from git history, GitHub pull request data,
+> or the prompt entries in [`ai/AI_LOG.md`](ai/AI_LOG.md). AI used outside the repository
+> (chat assistants, editor completions) leaves no record in git and is not covered here.
 
 ## How this log was compiled
 
@@ -31,10 +32,9 @@ git log main --since=2026-08-01 --format='%an' | sort | uniq -c   # bot authors,
 
 | Tool | Vendor | Version / model | How it was used | PRs where recorded |
 |---|---|---|---|---|
-| Claude Code (CLI and cloud sessions) | Anthropic | Claude Sonnet and Opus model families; the exact model is named in each commit's `Co-Authored-By` trailer. CLI version: **TEAM TO COMPLETE** | Agentic coding: planning, implementation, tests, migrations, docs, following the runbooks in [`ai/skills/`](ai/skills/) and the rules in [`AGENTS.md`](AGENTS.md) | 26 |
-| GitHub Copilot coding agent | GitHub | `copilot-swe-agent[bot]`; plan/version: **TEAM TO COMPLETE** | Assigned issues and PR changes on GitHub | 18 |
+| Claude Code (CLI and cloud sessions) | Anthropic | Claude Sonnet and Opus model families; the exact model is named in each commit's `Co-Authored-By` trailer (Prototype 4 work: Claude Opus 5.5). CLI version at release: Claude Code 2.1.336 | Agentic coding: planning, implementation, tests, migrations, docs, following the runbooks in [`ai/skills/`](ai/skills/) and the rules in [`AGENTS.md`](AGENTS.md) | 26 |
+| GitHub Copilot coding agent | GitHub | `copilot-swe-agent[bot]` | Assigned issues and PR changes on GitHub | 18 |
 | Copilot Autofix | GitHub | Code scanning autofix | Suggested fixes for review comments and code-scanning alerts, accepted as commits | 13 |
-| GitHub Copilot inline completions, ChatGPT, or other chat assistants | | **TEAM TO COMPLETE** | Not visible in git history; each teammate lists their own use below | |
 
 Totals (August 1 to December 2, 2026): **43 of 49** merged pull requests have at least
 one AI-assisted commit; 122 of 172 non-merge commits on `main` carry an AI trailer or an
@@ -188,23 +188,33 @@ segments, with line ranges) and a summary. Newest first.
 
 | Date | Tool | Prompt | Generated | Human review | Validation |
 |---|---|---|---|---|---|
-| 2026-12-02 | Claude Code (cloud session) | "The full app deployment for wunified does not seem possible for the deadline. Instead just make us fit the prototype. Read the latest WUnified release and the main code to see what else we need to add or change to fit requirements for prototype 4" (plus the Prototype 4 requirements) | Release `Dockerfile` and nginx probe config, `release.yml` and `android-apk.yml` workflows, `docker-compose.yml` `app` service, `docs/MAINTENANCE_MANUAL.md`, `docs/DEPLOYMENT.md`, `docs/VALIDATION_REPORT.md`, this log, README rewrite, Sentry error reporting | **TEAM TO COMPLETE** (reviewer and changes made) | Full local test run recorded in `docs/VALIDATION_REPORT.md`; CI on the PR |
+| 2026-12-02 | Claude Code (cloud session) | "The full app deployment for wunified does not seem possible for the deadline. Instead just make us fit the prototype. Read the latest WUnified release and the main code to see what else we need to add or change to fit requirements for prototype 4" (plus the Prototype 4 requirements) | Release `Dockerfile` and nginx probe config, `release.yml` and `android-apk.yml` workflows, `docker-compose.yml` `app` service, `docs/MAINTENANCE_MANUAL.md`, `docs/DEPLOYMENT.md`, `docs/VALIDATION_REPORT.md`, this log, README rewrite, Sentry error reporting | Ronish Rasaily read the diff; on 2026-12-03 he had it audited against the Prototype 4 rubric (next row), and teammate approval is required on [#83](https://github.com/WUnified/wunified/pull/83) | Full local test run recorded in `docs/VALIDATION_REPORT.md`; CI on the PR |
+| 2026-12-03 | Claude Code 2.1.336 (CLI, Claude Opus 5.5) | "check my PR and audit it, give me a summary of whats wrong or needs changed", then "fix all issues and remove all placeholders in the readme ailog and more" | Cloudflare Pages Functions `/healthz` and `/readyz` (`functions/`) so the live site has probes, a `?sentry-test` smoke check in `src/lib/monitoring.ts`, `scripts/validation/run-all.sh` and the raw logs in `docs/validation/`, and corrections to the README, manual, runbook, validation report, and this log | Ronish Rasaily chose the fixes from the audit summary and answered the open questions (live URL, Team Lead, what to leave out of this log) before anything was changed | New unit tests for both changes; full validation run archived in `docs/validation/2026-12-03/` |
 
-## 5. AI use outside the repository (TEAM TO COMPLETE)
+### Prototype 4 feature pull requests (December 2026)
 
-Git history only shows AI that wrote commits. Each teammate adds any other AI use during
-Senior Project 2: chat assistants for design, debugging, or research, inline completions,
-image generation, document writing. One row per use, or one row per tool with a summary
-if use was routine.
+Opened by Joanna Nguyen with Claude Code (Claude Opus 5.5 trailer on every commit), one
+Senior Design I requirement per PR. Each has a full prompt entry in
+[`ai/AI_LOG.md`](ai/AI_LOG.md) on its branch. Human review happens on the PR before merge.
 
-| Teammate | Tool and version | What it was asked | What was used from the output | How it was checked |
-|---|---|---|---|---|
-| Ronish Rasaily | | | | |
-| Tammy Vu | | | | |
-| Keaton Stwalley | | | | |
-| Joanna Nguyen | | | | |
+| PR | Change | Prompt (from `ai/AI_LOG.md`) | Test files touched |
+|---|---|---|---|
+| [#84](https://github.com/WUnified/wunified/pull/84) | My listings screen: mark sold or remove | "We need to start working on getting this app finished… we have to turn it in tomorrow at midnight." | 3 |
+| [#85](https://github.com/WUnified/wunified/pull/85) | Authors delete their own posts and comments | Same session as #84 | 4 |
+| [#86](https://github.com/WUnified/wunified/pull/86) | Organizers edit and delete their own events | "Continue with what I should work on next." | 5 |
+| [#87](https://github.com/WUnified/wunified/pull/87) | Listing title/description limits and a price index | "Continue with what I should work on next." | 2 |
+| [#88](https://github.com/WUnified/wunified/pull/88) | Filter listings by price range | "Continue." | 2 |
+| [#89](https://github.com/WUnified/wunified/pull/89) | Permanently delete your account | "build what is next" | 4 |
+| [#90](https://github.com/WUnified/wunified/pull/90) | Download a copy of your data | "now start on next thing" | 3 |
+| [#91](https://github.com/WUnified/wunified/pull/91) | Nightly encrypted database backup and restore drill | "start next" | 0 (drill script instead) |
+| [#92](https://github.com/WUnified/wunified/pull/92) | Unit line coverage from 78% to 86% | "yes continue while we wait" | 4 |
+| [#93](https://github.com/WUnified/wunified/pull/93) | Terms of Use and Privacy Policy acceptance at sign-up | "lets do 1 and 2" (item 1) | 3 |
+| [#94](https://github.com/WUnified/wunified/pull/94) | Session tokens in the phone's secure storage | "lets do 1 and 2" (item 2) | 1 |
 
-## 6. Review policy and sign-off
+All twelve Prototype 4 PRs (#83 to #94) were reviewed with Claude Code on 2026-12-03 at
+Ronish Rasaily's request; the findings are posted as review comments on each PR.
+
+## 5. Review policy and sign-off
 
 Every AI-written change went through the same gate as human code: a pull request using
 the [PR template](.github/pull_request_template.md) (AI review with
@@ -212,6 +222,13 @@ the [PR template](.github/pull_request_template.md) (AI review with
 [`knowledge/testing-strategy.md`](knowledge/testing-strategy.md), RLS for new tables, no
 service keys in client code), required CI checks, and approval by a human teammate.
 
+Exceptions on record: [#52](https://github.com/WUnified/wunified/pull/52),
+[#81](https://github.com/WUnified/wunified/pull/81), and
+[#82](https://github.com/WUnified/wunified/pull/82) merged without an approving review,
+and #81 merged with a failing `api-integration` check. To stop that recurring, `main` now
+requires all five CI jobs (quality, api-integration, e2e, secret-scan, migration-smoke)
+as well as one approval (changed 2026-12-03).
+
 | Role | Name | Date | Statement |
 |---|---|---|---|
-| Team Lead | **TEAM TO COMPLETE** | | I certify this log is complete and accurate for Senior Project 2. |
+| Team Lead | Ronish Rasaily | 2026-12-03 | I certify this log is complete and accurate for Senior Project 2. |

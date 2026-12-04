@@ -51,7 +51,7 @@ flowchart LR
     R[PostgREST<br/>/rest/v1]
     S[Storage<br/>/storage/v1]
     RT[Realtime<br/>websocket]
-    P[(PostgreSQL 15<br/>RLS + SQL functions)]
+    P[(PostgreSQL<br/>RLS + SQL functions)]
   end
   M[Sentry<br/>error monitoring]
   W --- N
@@ -66,7 +66,7 @@ flowchart LR
 | Navigation | Expo Router (file-based routes under `app/`) |
 | Auth | Supabase Auth (GoTrue), email + password, WSU email gate |
 | API | PostgREST over the `public` schema, plus RPC functions |
-| Database | PostgreSQL 15 with RLS on every application table |
+| Database | PostgreSQL (15 in the local Docker stack, 17 on hosted Supabase) with RLS on every application table |
 | Files | Supabase Storage, five image buckets |
 | Live updates | Supabase Realtime on `chat_messages` |
 | Local stack | Docker Compose: Postgres, GoTrue, PostgREST, storage-api, nginx gateway, Expo web |
@@ -397,6 +397,7 @@ repository's typed error on failure. RLS decides what each user can read or chan
 | `getById(listingId)` | `string` | `ListingDto \| null` | |
 | `create(input)` | `CreateListingInput { id?, title, description, category, price, condition?, images? }` | `ListingDto` | Client may supply `id` so images upload before the row exists |
 | `updateStatus(listingId, status)` | `'active' \| 'sold' \| 'reserved' \| 'archived'` | `ListingDto` | Seller only |
+| `listMine()` | | `ListingDto[]` | The caller's active, reserved, and sold listings, newest first (My listings) |
 
 **EventsRepository** (`events.ts`, tables `events`, `event_rsvps`)
 
@@ -406,6 +407,8 @@ repository's typed error on failure. RLS decides what each user can read or chan
 | `createEvent(input)` | `CreateEventInput { title, description, location, startTime, endTime }` | `EventDto` |
 | `listMyRsvps()` | | `MyEventRsvpDto[]` |
 | `setMyRsvp(eventId, isGoing)` | `string, boolean` | `void` |
+| `updateEvent(eventId, input)` | `string, CreateEventInput` | `EventDto` (organizer only; `NOT_FOUND` otherwise) |
+| `deleteEvent(eventId)` | `string` | `void` (organizer only; RSVPs cascade) |
 
 **BoardPostsRepository** (`board_posts.ts`, tables `board_posts`, `board_comments`)
 
@@ -415,6 +418,8 @@ repository's typed error on failure. RLS decides what each user can read or chan
 | `listComments(postId, options?)` | | `BoardPage<BoardCommentDto>` |
 | `createPost(input)` | `{ title, body, images? }` | `BoardPostDto` |
 | `createComment(input)` | `{ post_id, body }` | `BoardCommentDto` |
+| `deletePost(postId)` | `string` | `void` (author only; comments cascade) |
+| `deleteComment(commentId)` | `string` | `void` (author only) |
 
 **ClubsRepository** (`clubs.ts`, table `clubs`)
 
@@ -496,6 +501,12 @@ when the caller is not allowed.
 | `set_club_member_status` | `target_membership_id, new_status` | `active` / `suspended` |
 | `remove_club_membership` | `target_membership_id` | Refused if it would leave no owner |
 | `leave_club` | `target_club_id` | Same owner-succession rule |
+| `delete_my_account` | | Deletes the caller (`auth.uid()`) and everything they own; clears blocking chats and leaves clubs first |
+
+Account functions outside a repository class: `deleteCurrentAccount()` (`account.ts`,
+calls `delete_my_account` and returns the caller's storage paths for cleanup) and
+`exportCurrentUserData()` (`accountExport.ts`, the caller's own rows as a versioned JSON
+export).
 
 Helper predicates used by RLS policies (not called by the app): `is_wsu_verified`,
 `is_active_club_member`, `is_active_club_manager`, `is_active_club_owner`,
@@ -593,18 +604,25 @@ Step-by-step instructions are in [DEPLOYMENT.md](DEPLOYMENT.md). In short:
    on any container host.
 3. **Domain and TLS:** point the custom domain at the host; the host issues the
    certificate.
-4. **Monitoring:** Sentry DSN in the build, plus an uptime monitor on `/` (static host)
-   or `/healthz` and `/readyz` (container).
+4. **Monitoring:** Sentry DSN in the build (check with `/?sentry-test`), plus an uptime
+   monitor on `/healthz` and `/readyz`, which both hosts serve.
 
 ## 9. Operations
 
-### Health probes (release container)
+### Health probes
+
+The live site (Cloudflare Pages Functions in `functions/`) and the release container
+(nginx) answer the same probe paths.
 
 | Path | Kind | Healthy when |
 |---|---|---|
 | `/healthz` | Liveness | nginx is serving. No dependencies. Used by the Docker `HEALTHCHECK`. |
 | `/readyz` | Readiness | The backend's `/auth/v1/health` answers 200 within 3 s. A 502/504 means the app would load but sign-in and data would fail. |
 | `/version.json` | Info | Returns the release tag and environment baked into the build. |
+
+On Cloudflare Pages, `/healthz` is answered by `functions/healthz.ts` and `/readyz` by
+`functions/readyz.ts`, which calls Supabase Auth's health endpoint with the anon key and
+returns 503 if it fails or takes over 3 s.
 
 Kubernetes-style example:
 
@@ -666,7 +684,9 @@ The full workflow is in [CONTRIBUTING.md](../CONTRIBUTING.md) and the coding rul
 - **Database changes:** a new migration file (never edit an applied one), RLS policies in
   the same migration, regenerate `src/types/database.ts`, add an integration test.
 - **AI-assisted changes:** a human reviews every AI-written diff; log AI use in
-  [AI_USAGE_LOG.md](../AI_USAGE_LOG.md). Agent runbooks are in [`ai/skills/`](../ai/skills/).
+  [`ai/AI_LOG.md`](../ai/AI_LOG.md) in the same PR (the per-change log the PR template
+  checks). [AI_USAGE_LOG.md](../AI_USAGE_LOG.md) is the semester summary compiled from it
+  and from git history at release time. Agent runbooks are in [`ai/skills/`](../ai/skills/).
 - **Docs:** update the matching `knowledge/` note in the same PR.
 
 ## 12. Known limitations
@@ -674,13 +694,18 @@ The full workflow is in [CONTRIBUTING.md](../CONTRIBUTING.md) and the coding rul
 - The Home dashboard's notifications, upcoming events, and organization activity
   sections use presentation-only sample data (`src/features/home/homeDashboardMockData.ts`).
 - Profile follower and post counts are placeholders; there is no follows table yet.
-- Clubs (join requests, roles, member management) and listing status changes (mark sold,
-  archive) are complete in the database, repositories, and feature hooks, with tests, but
-  have no screens yet.
+- Clubs (join requests, roles, member management) are complete in the database,
+  repositories, and feature hooks, with tests, but have no screens yet. (Listing status
+  changes have one: My listings.)
 - The marketplace screen loads the whole active catalog into one scroll view; it needs
   pagination or a virtualized list as the catalog grows.
 - Chat inbox extras cost two queries per chat (capped at 100 chats); move them into a
   SQL view or RPC if lists grow.
-- No account deletion, content reporting or blocking, or password reset flow yet.
+- No content reporting or blocking, or password reset flow yet. Account deletion removes
+  the user's own uploads but can leave orphaned files: logos and banners of clubs deleted
+  with their sole owner, and other members' photos in chats the deletion removes.
+- The data export opens the phone's share sheet with the JSON as text; a very large
+  export can exceed Android's share size limit. Writing a file with `expo-file-system`
+  and `expo-sharing` would remove that limit.
 - The Android APK is debug-signed for sideloading; a Play Store release needs a real
   upload key and an EAS or Gradle signing config.

@@ -47,7 +47,11 @@ Sentry organization so the project outlives any single account.
 
    and change or delete the demo accounts.
 4. **Auth settings** (Authentication > Sign In / Providers and URL Configuration):
-   - Email provider on, **Confirm email on**. The WSU verification gate depends on it.
+   - Email provider on, **Confirm email on**. The WSU verification gate depends on it:
+     with confirmation off (Supabase calls it "autoconfirm"), every sign-up is marked
+     confirmed immediately, so anyone can register a WSU address they don't own. Check
+     with `curl -s "https://<project>.supabase.co/auth/v1/settings" -H "apikey: <anon key>"`;
+     `"mailer_autoconfirm": false` is what production should show.
    - Site URL: `https://<your domain>`. Add the same URL to Redirect URLs.
    - The built-in mailer sends only a few emails per hour. For real signups, add custom
      SMTP (Authentication > Emails > SMTP Settings). For the showcase, sign in with the
@@ -75,6 +79,38 @@ Sentry organization so the project outlives any single account.
    `/login` work because Pages serves `index.html` for unknown paths when the build has no
    `404.html`. Pages may log a warning that the `public/_redirects` rule loops and is
    ignored; that is expected, since the rule is there for Netlify.
+4. **Health probes.** The `functions/` folder holds two Cloudflare Pages Functions that
+   Pages deploys with the site: `/healthz` (liveness, always 200 while Pages serves the
+   deployment) and `/readyz` (readiness, 200 only when Supabase Auth answers, otherwise
+   503). `/readyz` reads `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`
+   from the Pages environment variables above, so set them for **Production** as well as
+   the build. Check after each deploy:
+
+   ```bash
+   curl -sS https://<your site>/healthz   # ok
+   curl -sS https://<your site>/readyz    # {"status":"ready","backend":"ok"}
+   ```
+
+**Deploying from the command line instead of Connect to Git** (what the v1.0.0 launch
+used). This uploads a local build and the `functions/` folder; no Git integration needed:
+
+```bash
+npx wrangler@4 login
+npx wrangler@4 pages project create wunified --production-branch main   # first time only
+EXPO_PUBLIC_SUPABASE_URL=https://<project>.supabase.co \
+EXPO_PUBLIC_SUPABASE_ANON_KEY=<anon key> \
+EXPO_PUBLIC_SENTRY_DSN=<dsn> EXPO_PUBLIC_APP_ENV=production \
+  npx expo export --platform web --output-dir dist
+npx wrangler@4 pages deploy dist --project-name wunified --branch main
+# Runtime values for the /readyz function (once; they persist across deploys):
+npx wrangler@4 pages secret put EXPO_PUBLIC_SUPABASE_URL --project-name wunified
+npx wrangler@4 pages secret put EXPO_PUBLIC_SUPABASE_ANON_KEY --project-name wunified
+```
+
+[`deploy-web.yml`](../.github/workflows/deploy-web.yml) repeats those build and deploy
+steps on every push to `main` once the repository has the secrets `CLOUDFLARE_API_TOKEN`
+(a token with the **Cloudflare Pages: Edit** permission) and `CLOUDFLARE_ACCOUNT_ID`.
+Until then it skips with a notice, and deploys are manual.
 
 **Netlify instead:** same build command and variables, publish directory `dist`; its SPA
 fallback comes from `public/_redirects`.
@@ -105,9 +141,11 @@ can run `ghcr.io/wunified/wunified:<tag>` from the release workflow, with
 1. Create a free Sentry account and a project of type **React Native**.
 2. Copy its DSN into `EXPO_PUBLIC_SENTRY_DSN` on the web host and as a GitHub repository
    variable (step 5). Redeploy.
-3. Check it works: open the live site, then in the browser console run
-   `throw new Error('sentry smoke test')`; the event should appear in Sentry within a
-   minute, tagged with the environment and release.
+3. Check it works: open `https://<your site>/?sentry-test`. The app sends one event,
+   "Sentry smoke test from the live site", tagged `smoke_test: true` with the
+   environment and release; it should appear in Sentry within a minute. (Throwing an
+   error from the browser devtools console does not work as a test: errors evaluated in
+   the console never reach the page's error handlers, so Sentry never sees them.)
 
 **Availability (uptime monitor).** Create HTTP monitors at UptimeRobot or Better Stack:
 
@@ -115,7 +153,9 @@ can run `ghcr.io/wunified/wunified:<tag>` from the release workflow, with
 |---|---|---|
 | Web app | `https://<your domain>/` | 200 |
 | Backend auth | `https://<project>.supabase.co/auth/v1/health?apikey=<anon key>` | 200 |
-| Container probes (if you run the image) | `/healthz`, `/readyz` | 200 |
+| Liveness | `https://<your domain>/healthz` | 200 |
+| Readiness | `https://<your domain>/readyz` | 200 |
+| Container probes (if you run the image) | `/healthz`, `/readyz` on port 8080 | 200 |
 
 Most uptime services offer a free public status page; link it from the README if you make
 one.
@@ -150,12 +190,14 @@ one.
 
 ## 6. Launch checklist
 
-- [ ] Supabase project created, migrations pushed, email confirmation on
+- [ ] Supabase project created, migrations pushed, email confirmation on (`mailer_autoconfirm: false`)
 - [ ] Demo accounts work on the live site
 - [ ] Live site on the custom domain with an active certificate
-- [ ] Sentry receives a test error from the live site
+- [ ] `/healthz` and `/readyz` return 200 on the live site
+- [ ] Sentry receives the `?sentry-test` event from the live site
 - [ ] Uptime monitors green
 - [ ] Repository variables set; release dry run passed
+- [ ] `ghcr.io/wunified/wunified` package visibility set to **Public** (step 5.5)
 - [ ] Open issues closed or triaged; merged branches deleted
 - [ ] README live URL and badges filled in
 - [ ] `v1.0.0-RELEASE` tag pushed; release has the image, web zip, and APK

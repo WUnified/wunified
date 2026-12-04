@@ -1,16 +1,21 @@
 # Validation Report
 
-WUnified, Prototype 4 (v1.0.0 release candidate). Every number in this report comes from a
-test run on **December 2, 2026**, against the code on branch
-`claude/project-thread-46s5cv` (the `main` code plus the Prototype 4 changes). Raw logs were
-kept with the run; the commands to reproduce each result are given in each section.
+WUnified, Prototype 4 (v1.0.0 release candidate). The test counts and coverage below come
+from the run archived in [`docs/validation/2026-12-03/`](validation/2026-12-03/): one log
+per step plus `summary.txt`, which records the exact commit tested. The performance and
+accessibility measurements were taken on December 2, 2026, against the same code without
+the December 3 probe and monitoring additions, which don't change what the browser loads.
+
+**Re-run before tagging.** Run `npm run validate:archive` on the final `main` commit
+(after the Prototype 4 feature PRs #84 to #94 merge). It writes a new dated folder under
+`docs/validation/`; copy its counts into the summary table below and commit both.
 
 ## Summary
 
 | Area | Result | Status |
 |---|---|---|
 | Static checks (types, lint, format, test coverage map) | All pass | Pass |
-| Unit tests | 359 of 359 passed, 61 suites; 78.1% line coverage | Pass |
+| Unit tests | 366 of 366 passed, 62 suites; 78.1% line coverage | Pass |
 | API integration tests | 166 of 166 passed, 10 suites, against a real Postgres + auth stack | Pass |
 | End-to-end tests | 18 of 18 user journeys passed in Chromium | Pass |
 | Performance | API reads p95 under 15 ms locally; Lighthouse performance 90 desktop, 50 mobile | Pass, with findings |
@@ -36,16 +41,16 @@ npm run typecheck && npm run lint && npm run format:check && npm run test:check
 npm test -- --coverage
 ```
 
-**359 passed, 0 failed, 0 skipped** in 61 suites (Jest 30, `jest-expo` preset, React Native
+**366 passed, 0 failed, 0 skipped** in 62 suites (Jest 30, `jest-expo` preset, React Native
 Testing Library). Unit tests run with no network or database: each checks one function, hook,
 or component, with the repository layer mocked.
 
 | Coverage (unit tests only) | % |
 |---|---|
 | Statements | 76.91 |
-| Branches | 68.27 |
-| Functions | 71.52 |
-| Lines | 78.12 |
+| Branches | 68.23 |
+| Functions | 71.56 |
+| Lines | 78.10 |
 
 The repositories in `src/lib/db` are deliberately covered by the integration suite instead of
 mocks, so these figures understate how much of the code is exercised overall.
@@ -57,7 +62,7 @@ npm run test:integration
 ```
 
 **166 passed, 0 failed** in 10 suites. Each run starts a fresh, throwaway Docker stack
-(Postgres 15 with every migration applied, GoTrue auth, PostgREST, storage, and the nginx
+(Postgres 15, the local stack's version, with every migration applied, GoTrue auth, PostgREST, storage, and the nginx
 gateway), signs real users in, and calls the same repository classes the app uses.
 
 | Suite | Tests |
@@ -231,10 +236,14 @@ Every pull request and push to `main` runs `.github/workflows/ci.yml`:
 | `migration-smoke` | Every migration applied to an empty database, twice |
 
 The most recent run on `main` passed all five jobs. One earlier pull request (#81) merged
-while `api-integration` was failing; #82 fixed it, and branch protection should require all
-five jobs before merging.
+while `api-integration` was failing; #82 fixed it. Since 2026-12-03, branch protection on
+`main` requires all five jobs to pass, plus one approving review, before a merge.
 
 ## Reproducing this report
+
+`npm run validate:archive` runs the static checks, unit, integration, and end-to-end
+tests and `npm audit`, and saves each step's raw output to `docs/validation/<date>/`.
+Step by step:
 
 ```bash
 cp .env.example .env
