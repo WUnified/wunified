@@ -50,6 +50,23 @@ single-line tweaks, and doc-only changes are not logged.
 
 ---
 
+## 2026-12-03 — Prototype 4 audit fixes: live probes, Sentry check, validation archive
+
+**Prompt:** "check my PR and audit it, give me a summary of whats wrong or needs changed", then "fix all issues and remove all placeholders in the readme ailog and more"
+
+**Files changed:**
+- [../functions/healthz.ts](../functions/healthz.ts), [../functions/readyz.ts](../functions/readyz.ts), [../functions/readyz.test.ts](../functions/readyz.test.ts) — liveness and readiness probes on Cloudflare Pages
+- [../src/lib/monitoring.ts](../src/lib/monitoring.ts), [../app/_layout.tsx](../app/_layout.tsx), [../src/lib/monitoring.test.ts](../src/lib/monitoring.test.ts) — `?sentry-test` smoke event
+- [../.github/workflows/deploy-web.yml](../.github/workflows/deploy-web.yml) — deploy `main` to Cloudflare Pages when the Cloudflare secrets exist
+- [../scripts/validation/run-all.sh](../scripts/validation/run-all.sh), [../docs/validation/](../docs/validation/) — run every test layer and archive the raw logs
+- [../README.md](../README.md), [../AI_USAGE_LOG.md](../AI_USAGE_LOG.md), [../docs/](../docs/) — placeholders filled, December features and PRs, corrected facts
+
+**Summary:** Closes the gaps the Prototype 4 audit found: the live site now has health
+probes, monitoring has a working smoke test, and the validation report is backed by
+archived raw logs.
+
+---
+
 ## 2026-12-03 — Fix overlapping tab screens on web
 
 **Prompt:** "Investigate and fix a screen overlap issue in WUnified… components from previously visited screens appear to overlap with components from the currently selected screen when switching between bottom navigation tabs… do not simply hide the overlapping components with `zIndex` or `overflow: hidden`."
