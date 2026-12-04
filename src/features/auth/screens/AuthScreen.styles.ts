@@ -5,7 +5,6 @@ import { Typography } from '../../../constants/typography';
 
 export const authScreenStyles = StyleSheet.create({
   container: {
-    backgroundColor: Colors.background,
     flex: 1,
   },
   content: {
