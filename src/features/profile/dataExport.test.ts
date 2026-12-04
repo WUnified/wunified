@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { Share } from 'react-native';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { Platform, Share } from 'react-native';
 
-import { exportFileName, saveDataExport, serializeExport } from './dataExport';
+import { REVOKE_DELAY_MS, exportFileName, saveDataExport, serializeExport } from './dataExport';
 import { exportCurrentUserData, type PersonalDataExport } from '../../lib/db';
 
 jest.mock('../../lib/db', () => ({
@@ -63,5 +63,44 @@ describe('saveDataExport on a phone', () => {
 
     await expect(saveDataExport()).rejects.toThrow('Failed to export your data: offline');
     expect(share.mock.calls).toHaveLength(0);
+  });
+});
+
+describe('saving the export on the web', () => {
+  const link = { href: '', download: '', click: jest.fn(), remove: jest.fn() };
+  const appendChild = jest.fn();
+  const realDocument = (globalThis as { document?: unknown }).document;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.replaceProperty(Platform, 'OS', 'web');
+    Object.defineProperty(globalThis, 'document', {
+      configurable: true,
+      value: { body: { appendChild }, createElement: () => link },
+    });
+    jest.spyOn(URL, 'createObjectURL').mockReturnValue('blob:export');
+    jest.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    exportData.mockResolvedValue(data);
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+    Object.defineProperty(globalThis, 'document', { configurable: true, value: realDocument });
+  });
+
+  it('downloads a named file and keeps the blob URL alive until the browser has read it', async () => {
+    await saveDataExport();
+
+    expect(appendChild).toHaveBeenCalledWith(link);
+    expect(link.download).toBe('wunified-data-2026-12-03.json');
+    expect(link.href).toBe('blob:export');
+    expect(link.click).toHaveBeenCalledTimes(1);
+    expect(link.remove).toHaveBeenCalledTimes(1);
+    // Revoking in the same tick can cancel the download in Firefox and Safari.
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+
+    jest.advanceTimersByTime(REVOKE_DELAY_MS);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:export');
   });
 });

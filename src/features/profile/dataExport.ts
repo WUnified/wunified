@@ -12,13 +12,20 @@ export function serializeExport(data: PersonalDataExport): string {
   return JSON.stringify(data, null, 2);
 }
 
+// How long the blob URL stays valid after the click. Firefox and Safari read it
+// asynchronously, and revoking it in the same tick can cancel the download.
+export const REVOKE_DELAY_MS = 10_000;
+
 function downloadInBrowser(fileName: string, contents: string): void {
   const url = URL.createObjectURL(new Blob([contents], { type: 'application/json' }));
   const link = document.createElement('a');
   link.href = url;
   link.download = fileName;
+  // Older Firefox only follows a click on a link that is in the document.
+  document.body.appendChild(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS);
 }
 
 // Web downloads a .json file. Phones open the system share sheet with the JSON text,
