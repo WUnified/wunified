@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -19,29 +19,18 @@ import { Colors } from '../../../constants/colors';
 import { getTabBarContentClearance } from '../../../constants/tabBar';
 import { Fonts, Typography } from '../../../constants/typography';
 import type { ImageUploadProgress } from '../../../lib/db';
-import { formatPrice } from '../../../lib/formatPrice';
-import { useCreateMarketplaceChat } from '../../chat';
 import { CreateListingForm } from '../components/CreateListingForm';
-import { ListingPhotoGallery } from '../components/ListingPhotoGallery';
 import { MarketplaceListingCard } from '../components/MarketplaceListingCard';
 import { PriceRangeFilter } from '../components/PriceRangeFilter';
 import { SavedListingsDropdown } from '../components/SavedListingsDropdown';
 import { useCreateMarketplaceListing, useMarketplaceListings } from '../hooks';
-import {
-  getMarketplaceCategoryLabel,
-  getListingImageUrls,
-  toMarketplaceCardListing,
-} from '../presentation';
+import { getMarketplaceCategoryLabel, toMarketplaceCardListing } from '../presentation';
 import { NO_PRICE_RANGE, formatPriceRange, hasPriceRange, isInPriceRange } from '../priceFilter';
 import type { PriceRange } from '../priceFilter';
 import { rankRecommended } from '../ranking';
 import { queryTerms, rankSearchResults, searchListings } from '../search';
 import { MARKETPLACE_CATEGORIES } from '../types';
-import type {
-  CreateMarketplaceListingInput,
-  MarketplaceCategory,
-  MarketplaceListing,
-} from '../types';
+import type { CreateMarketplaceListingInput, MarketplaceCategory } from '../types';
 
 type CategoryFilter = 'All' | MarketplaceCategory;
 type SortMode = 'Recommended' | 'Price: low to high';
@@ -67,32 +56,10 @@ export function MarketplaceScreen() {
   const [isSavedOpen, setIsSavedOpen] = useState(false);
   const [isCreateListingOpen, setIsCreateListingOpen] = useState(false);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
-  const [tappedListing, setTappedListing] = useState<MarketplaceListing | null>(null);
-  // A chat's listing card links here with ?listingId=…, which opens that listing's
-  // details. It is derived rather than copied into state, and cleared on close so the
-  // details do not reopen when the user returns to this tab.
-  const { listingId: linkedListingId } = useLocalSearchParams<{ listingId?: string }>();
-  const linkedListing = linkedListingId
-    ? (listings.find((listing) => listing.id === linkedListingId) ?? null)
-    : null;
-  const selectedListing = tappedListing ?? linkedListing;
-  function setSelectedListing(listing: MarketplaceListing | null) {
-    setTappedListing(listing);
-    if (!listing && linkedListingId) router.setParams({ listingId: undefined });
-  }
-  const {
-    saving: isOpeningChat,
-    error: openChatError,
-    submit: openMarketplaceChat,
-  } = useCreateMarketplaceChat();
-
-  // Reuses the buyer's existing chat for this listing if there is one.
-  async function messageSeller(listingId: string) {
-    const chat = await openMarketplaceChat({ listingId });
-    if (chat) {
-      setSelectedListing(null);
-      router.push({ pathname: '/conversation/[chatId]', params: { chatId: chat.id } });
-    }
+  // Listings open as their own screen (app/listings/[listingId]) so Back returns to the
+  // same spot in the grid.
+  function openListing(listingId: string) {
+    router.push({ pathname: '/listings/[listingId]', params: { listingId } });
   }
 
   const now = new Date();
@@ -323,7 +290,7 @@ export function MarketplaceScreen() {
                   isFavorite={favoriteIds.includes(listing.id)}
                   key={listing.id}
                   listing={toMarketplaceCardListing(listing)}
-                  onPress={() => setSelectedListing(listing)}
+                  onPress={() => openListing(listing.id)}
                   onToggleFavorite={() => toggleFavorite(listing.id)}
                   variant="trending"
                 />
@@ -344,7 +311,7 @@ export function MarketplaceScreen() {
                   isFavorite={favoriteIds.includes(listing.id)}
                   key={listing.id}
                   listing={toMarketplaceCardListing(listing)}
-                  onPress={() => setSelectedListing(listing)}
+                  onPress={() => openListing(listing.id)}
                   onToggleFavorite={() => toggleFavorite(listing.id)}
                   variant="grid"
                 />
@@ -403,64 +370,6 @@ export function MarketplaceScreen() {
               range={priceRange}
             />
           </Pressable>
-        </Pressable>
-      </Modal>
-
-      <Modal
-        animationType="slide"
-        onRequestClose={() => setSelectedListing(null)}
-        transparent
-        visible={selectedListing !== null}
-      >
-        <Pressable onPress={() => setSelectedListing(null)} style={styles.modalBackdrop}>
-          {selectedListing ? (
-            <Pressable onPress={(event) => event.stopPropagation()} style={styles.detailSheet}>
-              <ListingPhotoGallery
-                images={getListingImageUrls(selectedListing.images)}
-                key={selectedListing.id}
-                listingTitle={selectedListing.title}
-              />
-              <View style={styles.detailContent}>
-                <Text style={styles.detailCategory}>
-                  {getMarketplaceCategoryLabel(selectedListing.category).toUpperCase()}
-                </Text>
-                <Text style={styles.detailTitle}>{selectedListing.title}</Text>
-                <Text style={styles.detailPrice}>{formatPrice(selectedListing.price)}</Text>
-                {selectedListing.condition ? (
-                  <Text style={styles.detailCondition}>Condition: {selectedListing.condition}</Text>
-                ) : null}
-                <Text style={styles.detailDescription}>{selectedListing.description}</Text>
-                <View style={styles.detailSellerRow}>
-                  <View style={styles.sellerAvatar}>
-                    <Text style={styles.sellerInitials}>
-                      {toMarketplaceCardListing(selectedListing).sellerInitials}
-                    </Text>
-                  </View>
-                  <View>
-                    <Text style={styles.detailSellerName}>
-                      {toMarketplaceCardListing(selectedListing).seller}
-                    </Text>
-                  </View>
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ disabled: isOpeningChat }}
-                  disabled={isOpeningChat}
-                  onPress={() => void messageSeller(selectedListing.id)}
-                  style={({ pressed }) => [styles.messageButton, pressed && styles.pressed]}
-                >
-                  <Text style={styles.messageButtonLabel}>
-                    {isOpeningChat ? 'Opening chat…' : 'Message seller'}
-                  </Text>
-                </Pressable>
-                {openChatError ? (
-                  <Text accessibilityRole="alert" style={styles.messageError}>
-                    {openChatError}
-                  </Text>
-                ) : null}
-              </View>
-            </Pressable>
-          ) : null}
         </Pressable>
       </Modal>
 
@@ -694,78 +603,6 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     fontFamily: Fonts.bold,
     fontSize: 18,
-  },
-  detailSheet: {
-    backgroundColor: Colors.surface,
-    borderColor: Colors.border,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    borderWidth: 1,
-    maxHeight: '90%',
-    overflow: 'hidden',
-  },
-  detailContent: {
-    padding: 20,
-  },
-  detailCategory: {
-    color: Colors.primary,
-    fontFamily: Fonts.semiBold,
-    fontSize: 11,
-  },
-  detailTitle: {
-    color: Colors.text,
-    fontFamily: Fonts.headingHeavy,
-    fontSize: 23,
-    marginTop: 7,
-  },
-  detailPrice: {
-    color: Colors.text,
-    fontFamily: Fonts.heading,
-    fontSize: 19,
-    marginTop: 5,
-  },
-  detailCondition: {
-    color: Colors.textDim,
-    fontFamily: Fonts.body,
-    fontSize: 13,
-    marginTop: 7,
-  },
-  detailDescription: {
-    ...Typography.body,
-    color: Colors.textDim,
-    fontSize: 14,
-    lineHeight: 21,
-    marginTop: 14,
-  },
-  detailSellerRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 18,
-  },
-  detailSellerName: {
-    color: Colors.text,
-    fontFamily: Fonts.semiBold,
-    fontSize: 13,
-  },
-  messageButton: {
-    alignItems: 'center',
-    backgroundColor: Colors.primary,
-    borderRadius: 8,
-    justifyContent: 'center',
-    marginTop: 20,
-    minHeight: 46,
-  },
-  messageButtonLabel: {
-    ...Typography.button,
-    color: Colors.onPrimary,
-    fontSize: 14,
-  },
-  messageError: {
-    ...Typography.caption,
-    color: Colors.danger,
-    marginTop: 8,
-    textAlign: 'center',
   },
   createSheet: {
     backgroundColor: Colors.surface,
