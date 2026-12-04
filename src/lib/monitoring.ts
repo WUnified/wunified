@@ -48,5 +48,22 @@ export function reportError(error: unknown, context?: Record<string, unknown>): 
   Sentry.captureException(error, context ? { extra: context } : undefined);
 }
 
+export const SMOKE_TEST_PARAM = 'sentry-test';
+
+/**
+ * Sends one test event when the page URL carries `?sentry-test`, so the team can prove
+ * production monitoring works without shipping a crash. An error thrown from the browser
+ * devtools console never reaches the page's error handlers, so it can't serve as the
+ * check. Returns whether a test event was sent.
+ */
+export function sendSmokeTestIfRequested(search: string | undefined): boolean {
+  if (!initialized || !search) return false;
+  if (!new URLSearchParams(search).has(SMOKE_TEST_PARAM)) return false;
+  Sentry.captureException(new Error('Sentry smoke test from the live site'), {
+    tags: { smoke_test: 'true' },
+  });
+  return true;
+}
+
 export const ErrorBoundary = Sentry.ErrorBoundary;
 export const wrapRoot = Sentry.wrap;

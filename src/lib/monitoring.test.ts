@@ -101,4 +101,33 @@ describe('monitoring', () => {
     expect(mockCapture).toHaveBeenNthCalledWith(1, error, { extra: { screen: 'CreateListing' } });
     expect(mockCapture).toHaveBeenNthCalledWith(2, error, undefined);
   });
+
+  describe('sendSmokeTestIfRequested', () => {
+    it('sends one tagged test event when the URL asks for it', () => {
+      nodeEnv.EXPO_PUBLIC_SENTRY_DSN = DSN;
+      const m = load();
+      m.initMonitoring();
+
+      expect(m.sendSmokeTestIfRequested('?sentry-test')).toBe(true);
+      expect(mockCapture).toHaveBeenCalledTimes(1);
+      expect(mockCapture).toHaveBeenCalledWith(expect.any(Error), {
+        tags: { smoke_test: 'true' },
+      });
+    });
+
+    it('does nothing on a normal page load', () => {
+      nodeEnv.EXPO_PUBLIC_SENTRY_DSN = DSN;
+      const m = load();
+      m.initMonitoring();
+
+      expect(m.sendSmokeTestIfRequested('')).toBe(false);
+      expect(m.sendSmokeTestIfRequested('?tab=chat')).toBe(false);
+      expect(mockCapture).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when monitoring is off', () => {
+      expect(load().sendSmokeTestIfRequested('?sentry-test')).toBe(false);
+      expect(mockCapture).not.toHaveBeenCalled();
+    });
+  });
 });
