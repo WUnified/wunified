@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Modal,
   Pressable,
   RefreshControl,
@@ -61,7 +62,7 @@ export function MarketplaceScreen() {
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('All');
   const [sortMode, setSortMode] = useState<SortMode>('Recommended');
   const [isSortOpen, setIsSortOpen] = useState(false);
-  const [isBasketOpen, setIsBasketOpen] = useState(false);
+  const [isSavedOpen, setIsSavedOpen] = useState(false);
   const [isCreateListingOpen, setIsCreateListingOpen] = useState(false);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [tappedListing, setTappedListing] = useState<MarketplaceListing | null>(null);
@@ -131,12 +132,16 @@ export function MarketplaceScreen() {
     }
   };
 
-  // Favorites live only in this screen's state (nothing persists them), so the
-  // basket lists those favorites that are among the loaded listings.
+  const openBasketNotice = () => {
+    Alert.alert('Shopping basket', 'Your basket is empty.');
+  };
+
+  // Favorites live only in this screen's state (nothing persists them), so Saved
+  // lists those favorites that are among the loaded listings.
   const savedListings = listings.filter((listing) => favoriteIds.includes(listing.id));
 
   const openSavedListing = (listingId: string) => {
-    setIsBasketOpen(false);
+    setIsSavedOpen(false);
     setSelectedListing(listings.find((listing) => listing.id === listingId) ?? null);
   };
 
@@ -197,9 +202,20 @@ export function MarketplaceScreen() {
             />
           </View>
 
+          {/* Its own button, so the header's last button stays free for My listings. */}
+          <Pressable
+            accessibilityLabel="Saved listings"
+            accessibilityRole="button"
+            accessibilityState={{ expanded: isSavedOpen }}
+            onPress={() => setIsSavedOpen((isOpen) => !isOpen)}
+            style={({ pressed }) => [styles.savedButton, pressed && styles.savedButtonPressed]}
+          >
+            <Text style={styles.savedIcon}>{favoriteIds.length > 0 ? '♥' : '♡'}</Text>
+          </Pressable>
+
           <IconButton
             accessibilityLabel="Shopping basket"
-            onPress={() => setIsBasketOpen((isOpen) => !isOpen)}
+            onPress={openBasketNotice}
             iconSource={
               require('../../../../assets/shopping-basket-icon.png') as ImageSourcePropType
             }
@@ -313,11 +329,11 @@ export function MarketplaceScreen() {
         )}
       </ScrollView>
 
-      {isBasketOpen ? (
+      {isSavedOpen ? (
         <SavedListingsDropdown
           listings={savedListings.map(toMarketplaceCardListing)}
           loading={loading}
-          onClose={() => setIsBasketOpen(false)}
+          onClose={() => setIsSavedOpen(false)}
           onSelectListing={openSavedListing}
         />
       ) : null}
@@ -441,6 +457,21 @@ export function MarketplaceScreen() {
 }
 
 const styles = StyleSheet.create({
+  // Same size as IconButton, with the listing cards' heart glyph.
+  savedButton: {
+    alignItems: 'center',
+    height: 44,
+    justifyContent: 'center',
+    width: 44,
+  },
+  savedButtonPressed: {
+    opacity: 0.8,
+  },
+  savedIcon: {
+    color: Colors.primary,
+    fontSize: 22,
+    lineHeight: 26,
+  },
   page: {
     flex: 1,
   },

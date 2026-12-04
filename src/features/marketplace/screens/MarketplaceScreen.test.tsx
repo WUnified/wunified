@@ -67,21 +67,21 @@ describe('MarketplaceScreen', () => {
     expect(queryByText('A working desk lamp.')).toBeTruthy();
   });
 
-  it('lists favorited listings in the basket dropdown and opens their details', async () => {
+  it('lists favorited listings in the Saved dropdown and opens their details', async () => {
     jest.mocked(loadListings).mockResolvedValue([listing]);
     const { getAllByLabelText, getByLabelText, getByText, queryByText } = renderMarketplaceScreen();
 
     await waitFor(() => expect(getAllByLabelText('Add to favorites')).toHaveLength(2));
-    fireEvent.press(getByLabelText('Shopping basket'));
+    fireEvent.press(getByLabelText('Saved listings'));
     expect(getByText(/No saved listings yet/)).toBeTruthy();
-    fireEvent.press(getByLabelText('Shopping basket'));
-    expect(queryByText('Saved listings')).toBeNull();
+    fireEvent.press(getByLabelText('Saved listings'));
+    expect(queryByText(/No saved listings yet/)).toBeNull();
 
     fireEvent.press(getAllByLabelText('Add to favorites')[0]);
-    fireEvent.press(getByLabelText('Shopping basket'));
+    fireEvent.press(getByLabelText('Saved listings'));
     expect(getAllByLabelText('View Desk lamp')).toHaveLength(3);
     fireEvent.press(getAllByLabelText('View Desk lamp')[2]);
-    expect(queryByText('Saved listings')).toBeNull();
+    expect(queryByText('Saved')).toBeNull();
     expect(queryByText('A working desk lamp.')).toBeTruthy();
   });
 
