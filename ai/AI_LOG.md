@@ -38,6 +38,67 @@ single-line tweaks, and doc-only changes are not logged.
 
 ---
 
+## 2026-12-04 — Render gradient within auth scenes
+
+**Prompt:** "Fix the code for only this review comment: render the gradient inside each auth scene."
+
+**Files changed:**
+- [../app/(auth)/_layout.tsx](../app/(auth)/_layout.tsx#L1-L13) — removed the gradient from behind the navigator.
+- [../app/(auth)/login.tsx](../app/(auth)/login.tsx#L1-L12), [signup.tsx](../app/(auth)/signup.tsx#L1-L17) — render the gradient within each auth route scene.
+
+**Summary:** Login and signup paint their gradient inside the navigator scenes, so the navigator's outer background cannot cover it.
+
+---
+
+## 2026-12-03 — Fix overlapping tab screens on web
+
+**Prompt:** "Investigate and fix a screen overlap issue in WUnified… components from previously visited screens appear to overlap with components from the currently selected screen when switching between bottom navigation tabs… do not simply hide the overlapping components with `zIndex` or `overflow: hidden`."
+
+**Files changed:**
+- [../app/(tabs)/_layout.tsx](../app/(tabs)/_layout.tsx#L1-L25) — L1–25: `enableScreens(true)` at module level, with a comment explaining why.
+
+**Summary:** On web `react-native-screens` is off, so the tab navigator keeps every visited tab stacked and relies on opaque scenes to hide them; the gradient's transparent scenes exposed them. Enabling screens makes inactive tabs `display: none`. Not verified in a running app (needs a signed-in Supabase session).
+
+---
+
+## 2026-12-03 — Static background gradient
+
+**Prompt:** "Analyze the existing WUnified codebase and implement a subtle, static gradient on the application background… aesthetics-only change."
+
+**Files changed:**
+- [../app/(tabs)/_layout.tsx](../app/(tabs)/_layout.tsx) — `Tabs` wrapped in `LinearGradient` (existing `backgroundGradient`); `sceneStyle` transparent.
+- [../app/(auth)/_layout.tsx](../app/(auth)/_layout.tsx) — `Stack` wrapped in the gradient; `contentStyle` transparent.
+- [../src/features/home/screens/HomeScreen.styles.ts](../src/features/home/screens/HomeScreen.styles.ts), [chat/screens/ChatScreen.styles.ts](../src/features/chat/screens/ChatScreen.styles.ts), [profile/screens/ProfileScreen.styles.ts](../src/features/profile/screens/ProfileScreen.styles.ts), [auth/screens/AuthScreen.styles.ts](../src/features/auth/screens/AuthScreen.styles.ts), [marketplace/screens/MarketplaceScreen.tsx](../src/features/marketplace/screens/MarketplaceScreen.tsx) — removed the opaque `backgroundColor` so the gradient shows through.
+
+**Summary:** The gradient already defined in `colors.ts` (used by Community) now sits behind the tab and auth navigators. No logic, navigation, or database changes.
+
+---
+
+## 2026-12-03 — Basket dropdown of saved listings
+
+**Prompt:** "implement a dropdown that appears when the user clicks the basket icon. The dropdown should display the user's saved marketplace listings, including each listing's image, title, and price. Clicking a listing should navigate to its existing details page." (no database, schema, or RLS changes)
+
+**Files changed:**
+- [../src/features/marketplace/components/SavedListingsDropdown.tsx](../src/features/marketplace/components/SavedListingsDropdown.tsx) — new dropdown with loading and empty states, outside-press close.
+- [../src/features/marketplace/screens/MarketplaceScreen.tsx](../src/features/marketplace/screens/MarketplaceScreen.tsx#L136-L142) — L136–142, L316–323: basket icon toggles the dropdown; selecting a row opens the existing details sheet.
+- [../src/features/marketplace/screens/MarketplaceScreen.test.tsx](../src/features/marketplace/screens/MarketplaceScreen.test.tsx) — new dropdown test; upload test clears the shared `loadListings` mock.
+
+**Summary:** The basket lists the session's favorited listings. Favorites are in-memory only (no persistence exists), so they reset on reload; persisting them needs a new table with RLS.
+## 2026-12-02 — Listing text limits and price index (FUNC-05, PERF-06)
+
+**Prompt:** "Continue with what I should work on next." Next core gap: enforce the Senior Design I listing limits (title 100, description 2,000 characters) and add the missing price index.
+
+**Files changed:**
+- [supabase/migrations/20261202000100_listing_text_limits.sql](../supabase/migrations/20261202000100_listing_text_limits.sql#L1-L8) — L1–8: check constraints on title and description length
+- [supabase/migrations/20261202000200_listing_price_index.sql](../supabase/migrations/20261202000200_listing_price_index.sql#L1-L4) — L1–4: `market_listings_price_idx`
+- [src/lib/db/listings.ts](../src/lib/db/listings.ts#L207-L218) — L207–218: repository rejects over-limit text with a clear VALIDATION message
+- [src/lib/db/listings.int.test.ts](../src/lib/db/listings.int.test.ts#L169-L204) — L169–204: integration tests for repository, database constraint, and exact-limit cases
+- [src/features/marketplace/listingForm.ts](../src/features/marketplace/listingForm.ts#L13-L50) — L13–50: limit constants and form validation messages
+- [src/features/marketplace/components/CreateListingForm.tsx](../src/features/marketplace/components/CreateListingForm.tsx#L99-L112) — L99–112: input `maxLength` from the shared constants
+
+**Summary:** Listing text limits are now enforced in the form, the repository, and the database, and price-range queries can use an index.
+
+---
 ## 2026-12-03 — Account deletion (ETH-06)
 
 **Prompt:** "build what is next" (next unbuilt Senior Design I Must after the core feature gaps)
