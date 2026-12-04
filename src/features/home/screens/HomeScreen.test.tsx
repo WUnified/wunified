@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { useFocusEffect } from 'expo-router';
 import { Alert } from 'react-native';
 import type { AlertButton } from 'react-native';
 
@@ -25,7 +26,13 @@ jest.mock(
   () => jest.requireActual<{ default: object }>('react-native-safe-area-context/jest/mock').default,
 );
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush }),
+  useFocusEffect: jest.fn(),
+}));
+jest.mock('../../clubs', () => ({
+  useClubs: () => ({ items: [], loading: false, error: null, reload: jest.fn() }),
+}));
 jest.mock('../dashboard.hooks', () => ({ useHomeDashboard: jest.fn() }));
 jest.mock('../hooks', () => ({
   useCommunityComments: jest.fn(),
@@ -60,6 +67,7 @@ const dashboard = {
   clubs: [
     {
       id: 'membership-1',
+      clubId: 'club-1',
       organization: 'ACM at WSU',
       activity: 'Member',
       timeLabel: 'Joined Nov 2026',
@@ -184,6 +192,25 @@ describe('HomeScreen', () => {
     expect(mockPush.mock.calls).toEqual([
       [{ pathname: '/conversation/[chatId]', params: { chatId: 'chat-1' } }],
     ]);
+  });
+
+  it('opens the club rather than the membership ID from Your clubs', () => {
+    render(<HomeScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'View ACM at WSU' }));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/clubs/[clubId]',
+      params: { clubId: 'club-1' },
+    });
+  });
+
+  it('refreshes the dashboard when returning to Home', () => {
+    render(<HomeScreen />);
+    const focus = jest.mocked(useFocusEffect).mock.calls[0][0];
+    act(() => {
+      focus();
+      focus();
+    });
+    expect(dashboard.reload).toHaveBeenCalledTimes(1);
   });
 
   it('shows an empty, caught-up Home without a notification dot', () => {

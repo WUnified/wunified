@@ -6,6 +6,7 @@ import type {
   HomeDashboardNotification,
   HomeOrganizationActivity,
 } from '../dashboard';
+import { DiscoverClubs } from './DiscoverClubs';
 import { styles } from './HomeDashboardSections.styles';
 import { HomeNotificationsModal } from './HomeNotificationsModal';
 
@@ -19,6 +20,7 @@ interface HomeDashboardSectionsProps {
   onOpenNotifications: () => void;
   onCloseNotifications: () => void;
   onSelectNotification: (notification: HomeDashboardNotification) => void;
+  onSelectClub: (clubId: string) => void;
 }
 
 export function HomeDashboardSections({
@@ -31,6 +33,7 @@ export function HomeDashboardSections({
   onOpenNotifications,
   onCloseNotifications,
   onSelectNotification,
+  onSelectClub,
 }: HomeDashboardSectionsProps) {
   const featuredNotification = notifications[0];
   // Only the first load shows spinners; a refresh keeps what's already on screen.
@@ -75,6 +78,8 @@ export function HomeDashboardSections({
         )}
       </View>
 
+      <DiscoverClubs />
+
       <View style={styles.section}>
         <SectionHeading title="Upcoming events" />
         {firstLoad ? (
@@ -113,7 +118,13 @@ export function HomeDashboardSections({
             spinner('Loading your clubs')
           ) : organizationActivity.length ? (
             organizationActivity.map((item) => (
-              <View key={item.id} style={styles.activityRow}>
+              <Pressable
+                accessibilityLabel={`View ${item.organization}`}
+                accessibilityRole="button"
+                key={item.id}
+                onPress={() => onSelectClub(item.clubId)}
+                style={styles.activityRow}
+              >
                 <View style={styles.organizationAvatar}>
                   <Text style={styles.organizationInitials}>{item.initials}</Text>
                 </View>
@@ -122,7 +133,7 @@ export function HomeDashboardSections({
                   <Text style={styles.activityDescription}>{item.activity}</Text>
                 </View>
                 <Text style={styles.activityTime}>{item.timeLabel}</Text>
-              </View>
+              </Pressable>
             ))
           ) : (
             <Text style={styles.emptyMessage}>You haven’t joined any clubs yet.</Text>
