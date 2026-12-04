@@ -38,6 +38,19 @@ single-line tweaks, and doc-only changes are not logged.
 
 ---
 
+## 2026-12-03 — Basket dropdown of saved listings
+
+**Prompt:** "implement a dropdown that appears when the user clicks the basket icon. The dropdown should display the user's saved marketplace listings, including each listing's image, title, and price. Clicking a listing should navigate to its existing details page." (no database, schema, or RLS changes)
+
+**Files changed:**
+- [../src/features/marketplace/components/SavedListingsDropdown.tsx](../src/features/marketplace/components/SavedListingsDropdown.tsx) — new dropdown with loading and empty states, outside-press close.
+- [../src/features/marketplace/screens/MarketplaceScreen.tsx](../src/features/marketplace/screens/MarketplaceScreen.tsx#L136-L142) — L136–142, L316–323: basket icon toggles the dropdown; selecting a row opens the existing details sheet.
+- [../src/features/marketplace/screens/MarketplaceScreen.test.tsx](../src/features/marketplace/screens/MarketplaceScreen.test.tsx) — new dropdown test; upload test clears the shared `loadListings` mock.
+
+**Summary:** The basket lists the session's favorited listings. Favorites are in-memory only (no persistence exists), so they reset on reload; persisting them needs a new table with RLS.
+
+---
+
 ## 2026-11-05 — Playwright journeys on every PR
 
 **Prompt:** "Add a Playwright suite covering the critical journeys, running on every PR, as the honeycomb's top layer. Keep changed files to a minimum."
