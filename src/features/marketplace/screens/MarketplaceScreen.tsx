@@ -133,7 +133,7 @@ export function MarketplaceScreen() {
 
   const openSavedListing = (listingId: string) => {
     setIsSavedOpen(false);
-    setSelectedListing(listings.find((listing) => listing.id === listingId) ?? null);
+    openListing(listingId);
   };
 
   return (

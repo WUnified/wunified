@@ -38,6 +38,18 @@ single-line tweaks, and doc-only changes are not logged.
 
 ---
 
+## 2026-12-03 — Listing and post screens instead of popups (UI review #13, #14)
+
+**Prompt:** "instead of the popup for each listing, i want the app to take the user to a new screen, like how facebook does it" / "i also want screens for posts and events…" → "lets finish what we were working on from earlier"
+
+**Files changed:**
+- [../src/features/marketplace/screens/ListingDetailScreen.tsx](../src/features/marketplace/screens/ListingDetailScreen.tsx), [listingDetail.hooks.ts](../src/features/marketplace/listingDetail.hooks.ts), [../app/listings/[listingId].tsx](<../app/listings/[listingId].tsx>) — full listing screen; Marketplace grid, Saved dropdown and chat listing cards open it; the popup is removed
+- [../src/features/home/screens/PostDetailScreen.tsx](../src/features/home/screens/PostDetailScreen.tsx), [post.hooks.ts](../src/features/home/post.hooks.ts), [../app/posts/[postId].tsx](<../app/posts/[postId].tsx>) — post screen with comments open; `getPost` in [../src/lib/db/board_posts.ts](../src/lib/db/board_posts.ts)
+- [../src/components/ScreenHeader.tsx](../src/components/ScreenHeader.tsx) — shared Back header
+- Tests for each; docs: [../knowledge/home-dashboard.md](../knowledge/home-dashboard.md)
+
+**Summary:** Tapping a listing or a post now opens its own screen with Back, instead of a sheet over the list.
+
 ## 2026-12-03 — Personal data export (ETH-05)
 
 **Prompt:** "now start on next thing" (next unbuilt Senior Design I Must after account deletion)

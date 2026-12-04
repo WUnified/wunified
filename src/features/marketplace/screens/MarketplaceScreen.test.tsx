@@ -111,7 +111,11 @@ describe('MarketplaceScreen', () => {
     expect(getAllByLabelText('View Desk lamp')).toHaveLength(2);
     fireEvent.press(getAllByLabelText('View Desk lamp')[1]);
     expect(queryByText('Saved')).toBeNull();
-    expect(queryByText('A working desk lamp.')).toBeTruthy();
+    // Saved listings open the listing's own screen, like the grid does.
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/listings/[listingId]',
+      params: { listingId: 'listing-1' },
+    });
   });
 
   it('shows image upload progress when publishing through the screen', async () => {
