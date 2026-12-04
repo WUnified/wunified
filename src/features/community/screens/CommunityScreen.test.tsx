@@ -1,8 +1,16 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+import type { AlertButton } from 'react-native';
 
 import { CommunityScreen } from './CommunityScreen';
-import { createCommunityEvent, loadCommunityEvents, setCommunityEventRsvp } from '../events.api';
+import {
+  createCommunityEvent,
+  deleteCommunityEvent,
+  loadCommunityEvents,
+  setCommunityEventRsvp,
+  updateCommunityEvent,
+} from '../events.api';
 import type { CommunityEvent } from '../events.types';
 
 let mockUserId = 'user-1';
@@ -13,13 +21,16 @@ jest.mock('../../auth', () => ({
 
 jest.mock('../events.api', () => ({
   createCommunityEvent: jest.fn(),
+  deleteCommunityEvent: jest.fn(),
   loadCommunityEvents: jest.fn(),
   setCommunityEventRsvp: jest.fn(),
+  updateCommunityEvent: jest.fn(),
 }));
 
 const eventFixtures: CommunityEvent[] = [
   {
     id: 'past-event',
+    createdBy: 'organizer-1',
     title: 'Past RSVP event',
     description: 'A completed event',
     location: 'Student center',
@@ -29,6 +40,7 @@ const eventFixtures: CommunityEvent[] = [
   },
   {
     id: 'upcoming-event',
+    createdBy: 'organizer-1',
     title: 'Upcoming RSVP event',
     description: 'An upcoming event',
     location: 'Campus lawn',
@@ -38,6 +50,7 @@ const eventFixtures: CommunityEvent[] = [
   },
   {
     id: 'discover-event',
+    createdBy: 'organizer-1',
     title: 'Discover only event',
     description: 'Not RSVP’d',
     location: 'Library',
@@ -59,6 +72,7 @@ describe('CommunityScreen', () => {
     setRsvpMock.mockResolvedValue(undefined);
     createEventMock.mockResolvedValue({
       id: 'new-event',
+      createdBy: 'organizer-1',
       title: 'New event',
       description: 'Created from the form',
       location: 'Campus lawn',
@@ -186,6 +200,7 @@ describe('CommunityScreen', () => {
   it('creates an event and reloads the feed', async () => {
     const createdEvent = {
       id: 'new-event',
+      createdBy: 'organizer-1',
       title: 'New event',
       description: 'Created from the form',
       location: 'Campus lawn',
@@ -233,5 +248,90 @@ describe('CommunityScreen', () => {
 
     expect(await waitFor(() => getByText(/Permission denied/))).toBeTruthy();
     expect(getByLabelText('Title')).toBeTruthy();
+  });
+
+  it("offers Edit and Delete only on the signed-in organizer's own events", async () => {
+    const { findByText, queryByLabelText, unmount } = render(<CommunityScreen />);
+    await findByText('Past RSVP event');
+    expect(queryByLabelText('Edit Past RSVP event')).toBeNull();
+    unmount();
+
+    mockUserId = 'organizer-1';
+    const organizerView = render(<CommunityScreen />);
+    await organizerView.findByText('Past RSVP event');
+    expect(organizerView.getByLabelText('Edit Past RSVP event')).toBeTruthy();
+    expect(organizerView.getByLabelText('Delete Past RSVP event')).toBeTruthy();
+  });
+
+  it('lets the organizer edit an event from a prefilled form', async () => {
+    mockUserId = 'organizer-1';
+    jest.mocked(updateCommunityEvent).mockResolvedValue({
+      id: 'past-event',
+      createdBy: 'organizer-1',
+      title: 'Renamed event',
+      description: 'A completed event',
+      location: 'Student center',
+      startTime: '2020-01-01T10:00:00.000Z',
+      endTime: '2020-01-01T12:00:00.000Z',
+    });
+    const { findByText, getByLabelText, getByRole } = render(<CommunityScreen />);
+    await findByText('Past RSVP event');
+
+    fireEvent.press(getByLabelText('Edit Past RSVP event'));
+    expect(getByLabelText('Title').props.value).toBe('Past RSVP event');
+    fireEvent.changeText(getByLabelText('Title'), 'Renamed event');
+    fireEvent.press(getByRole('button', { name: 'Save event changes' }));
+
+    await waitFor(() =>
+      expect(updateCommunityEvent).toHaveBeenCalledWith(
+        'past-event',
+        expect.objectContaining({ title: 'Renamed event', location: 'Student center' }),
+      ),
+    );
+    await waitFor(() => expect(loadEventsMock).toHaveBeenCalledTimes(2));
+  });
+
+  it('asks before deleting an event, then deletes it and reloads', async () => {
+    mockUserId = 'organizer-1';
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    jest.mocked(deleteCommunityEvent).mockResolvedValue(undefined);
+    const { findByText, getByLabelText, queryByText } = render(<CommunityScreen />);
+    await findByText('Past RSVP event');
+    loadEventsMock.mockResolvedValueOnce(
+      eventFixtures.filter((event) => event.id !== 'past-event'),
+    );
+
+    fireEvent.press(getByLabelText('Delete Past RSVP event'));
+    expect(deleteCommunityEvent).not.toHaveBeenCalled();
+    const buttons: AlertButton[] = alertSpy.mock.calls.at(-1)?.[2] ?? [];
+    const confirm = buttons.find((button) => button.text === 'Delete')?.onPress;
+    await act(() => {
+      confirm?.();
+      return Promise.resolve();
+    });
+
+    await waitFor(() => expect(queryByText('Past RSVP event')).toBeNull());
+    expect(deleteCommunityEvent).toHaveBeenCalledWith('past-event');
+  });
+
+  it('shows the error and keeps the event when deleting fails', async () => {
+    mockUserId = 'organizer-1';
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    jest
+      .mocked(deleteCommunityEvent)
+      .mockRejectedValue(new Error('Failed to delete event: network down'));
+    const { findByText, getByLabelText, getByText } = render(<CommunityScreen />);
+    await findByText('Past RSVP event');
+
+    fireEvent.press(getByLabelText('Delete Past RSVP event'));
+    const buttons: AlertButton[] = alertSpy.mock.calls.at(-1)?.[2] ?? [];
+    const confirm = buttons.find((button) => button.text === 'Delete')?.onPress;
+    await act(() => {
+      confirm?.();
+      return Promise.resolve();
+    });
+
+    expect(await findByText('Failed to delete event: network down')).toBeTruthy();
+    expect(getByText('Past RSVP event')).toBeTruthy();
   });
 });

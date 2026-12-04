@@ -128,4 +128,65 @@ describe('profiles against the local stack', () => {
       });
     });
   });
+
+  // ETH-03/04: the sign-up screen sends terms_version only once the box is ticked.
+  describe('terms acceptance', () => {
+    async function signUpWith(metadata: Record<string, string>) {
+      const suffix = uniqueSuffix();
+      const client = createAnonClient();
+      const { data, error } = await client.auth.signUp({
+        email: `it-${suffix}@example.test`,
+        password: SEED.password,
+        options: { data: { username: `it_${suffix}`, ...metadata } },
+      });
+      if (error || !data.user) throw new Error(`sign-up failed: ${error?.message}`);
+      return { client, userId: data.user.id };
+    }
+
+    async function readAcceptance(client: TestClient, userId: string) {
+      const { data, error } = await client
+        .from('profiles')
+        .select('terms_version, terms_accepted_at')
+        .eq('user_id', userId)
+        .single();
+      if (error) throw error;
+      return data;
+    }
+
+    it('records the accepted version and the database time at sign-up', async () => {
+      const before = Date.now();
+      const { client, userId } = await signUpWith({ terms_version: '2026-12-03' });
+
+      const acceptance = await readAcceptance(client, userId);
+
+      expect(acceptance.terms_version).toBe('2026-12-03');
+      expect(new Date(acceptance.terms_accepted_at ?? 0).getTime()).toBeGreaterThanOrEqual(
+        before - 60_000,
+      );
+    });
+
+    it('leaves both empty when no version was sent', async () => {
+      const { client, userId } = await signUpWith({});
+
+      await expect(readAcceptance(client, userId)).resolves.toEqual({
+        terms_version: null,
+        terms_accepted_at: null,
+      });
+    });
+
+    it('does not let a student change their recorded acceptance', async () => {
+      const { client, userId } = await signUpWith({});
+
+      const { error } = await client
+        .from('profiles')
+        .update({ terms_version: '2026-12-03', terms_accepted_at: new Date().toISOString() })
+        .eq('user_id', userId);
+
+      expect(error?.message).toMatch(/permission denied/i);
+      await expect(readAcceptance(client, userId)).resolves.toEqual({
+        terms_version: null,
+        terms_accepted_at: null,
+      });
+    });
+  });
 });

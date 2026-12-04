@@ -12,8 +12,8 @@ export const Colors = {
   primary: '#FFC82C',
   onPrimary: '#07122A',
   text: '#FFFFFF',
-  textDim: '#8F9EBA',
-  textMuted: '#8F9EBA',
+  textDim: '#94A3BF',
+  textMuted: '#94A3BF',
   danger: '#F87171',
 } as const;
 
