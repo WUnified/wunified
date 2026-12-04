@@ -143,6 +143,22 @@ Terms of Use and Privacy Policy; the database records which version was accepted
 **Summary:** On phones the login session now lives in the Keychain/Keystore instead of a
 plain-text file; existing sessions move over on first launch without signing anyone out.
 
+## 2026-12-02 — Delete your own posts and comments (FUNC-15)
+
+**Prompt:** "We need to start working on getting this app finished… we have to turn it in tomorrow at midnight." Chose the core feature gaps; this slice lets authors delete their own Community Board posts and comments.
+
+**Files changed:**
+- [src/lib/db/board_posts.ts](../src/lib/db/board_posts.ts#L415-L459) — L415–459: `deletePost`, `deleteComment`, and an owner-scoped delete helper; `NOT_FOUND` error code
+- [src/lib/db/board_posts.int.test.ts](../src/lib/db/board_posts.int.test.ts#L108-L160) — L108–160: integration tests for own delete, cascade, other users denied, signed-out
+- [src/features/home/api.ts](../src/features/home/api.ts#L74-L99) — L74–99: delete functions with best-effort photo cleanup
+- [src/features/home/hooks.ts](../src/features/home/hooks.ts#L196-L203) — L196–203: `useDeleteCommunityPost`, `useDeleteCommunityComment`
+- [src/features/home/components/CommunityBoardPostCard.tsx](../src/features/home/components/CommunityBoardPostCard.tsx#L66-L96) — L66–96: confirm-then-delete for the author's post and comments
+- [src/features/home/screens/HomeScreen.tsx](../src/features/home/screens/HomeScreen.tsx#L36-L40) — L36–40: passes the signed-in user and hides deleted posts
+
+**Summary:** Authors can now delete what they posted, using RLS delete policies that already existed but had no code path. Covered by API, component, screen, and integration tests.
+
+---
+
 ## 2026-11-05 — Playwright journeys on every PR
 
 **Prompt:** "Add a Playwright suite covering the critical journeys, running on every PR, as the honeycomb's top layer. Keep changed files to a minimum."

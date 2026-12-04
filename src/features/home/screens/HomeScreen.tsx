@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { IconButton } from '../../../components/IconButton';
 import { Colors } from '../../../constants/colors';
+import { useSession } from '../../auth';
 import { CommunityBoardPostCard } from '../components/CommunityBoardPostCard';
 import { CreateCommunityPostModal } from '../components/CreateCommunityPostModal';
 import { HomeDashboardSections } from '../components/HomeDashboardSections';
@@ -32,6 +33,10 @@ const wunifiedLogo = require('../../../../assets/wunified-logo.png') as ImageSou
 export function HomeScreen() {
   const { posts, loading, loadingMore, hasMore, error, reload, loadMore } = useCommunityPosts();
   const createPost = useCreateCommunityPost();
+  const { session } = useSession();
+  // Hidden locally after a delete instead of reloading the feed, which would reset paging.
+  const [deletedPostIds, setDeletedPostIds] = useState<string[]>([]);
+  const visiblePosts = posts.filter((post) => !deletedPostIds.includes(post.id));
   const [composerVisible, setComposerVisible] = useState(false);
   const [notificationsVisible, setNotificationsVisible] = useState(false);
 
@@ -114,7 +119,7 @@ export function HomeScreen() {
       <FlatList
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.feedContent}
-        data={posts}
+        data={visiblePosts}
         keyExtractor={(post) => post.id}
         onEndReached={() => {
           if (hasMore && !loadingMore) void loadMore();
@@ -149,7 +154,13 @@ export function HomeScreen() {
             <ActivityIndicator color={Colors.primary} style={styles.loadingMore} />
           ) : undefined
         }
-        renderItem={({ item }: { item: CommunityPost }) => <CommunityBoardPostCard post={item} />}
+        renderItem={({ item }: { item: CommunityPost }) => (
+          <CommunityBoardPostCard
+            currentUserId={session?.user.id ?? null}
+            onDeleted={(postId) => setDeletedPostIds((current) => [...current, postId])}
+            post={item}
+          />
+        )}
       />
 
       <CreateCommunityPostModal

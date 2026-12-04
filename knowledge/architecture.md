@@ -80,7 +80,11 @@ screens have no real content yet.
   so they stay aligned. Direct and marketplace chats show neither.
 - `src/features/home/` provides the Home tab Community Board feed and its API, hooks,
   and types. The screen supports paginated posts, comments, and post/comment creation
-  through the feature boundary; board posts currently contain text only. Home's
+  through the feature boundary; board posts currently contain text only. Authors can delete
+  their own posts and comments (`BoardPostsRepository.deletePost` / `deleteComment`, owner-scoped
+  on top of the RLS delete policies, `NOT_FOUND` when nothing owned matches). Comments cascade with
+  their post, and the feature API removes a deleted post's photos best-effort. The UI hides deleted
+  items locally instead of refetching, so the feed keeps its paging and an open thread doesn't flash. Home's
   notification, event, and organization-activity previews use isolated presentation
   fixtures in `homeDashboardMockData.ts` until feature APIs are available. Keep these
   samples separate from `api.ts` and hooks, and replace them with typed API-backed
