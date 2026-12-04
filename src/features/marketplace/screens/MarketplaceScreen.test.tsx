@@ -67,6 +67,24 @@ describe('MarketplaceScreen', () => {
     expect(queryByText('A working desk lamp.')).toBeTruthy();
   });
 
+  it('lists favorited listings in the basket dropdown and opens their details', async () => {
+    jest.mocked(loadListings).mockResolvedValue([listing]);
+    const { getAllByLabelText, getByLabelText, getByText, queryByText } = renderMarketplaceScreen();
+
+    await waitFor(() => expect(getAllByLabelText('Add to favorites')).toHaveLength(2));
+    fireEvent.press(getByLabelText('Shopping basket'));
+    expect(getByText(/No saved listings yet/)).toBeTruthy();
+    fireEvent.press(getByLabelText('Shopping basket'));
+    expect(queryByText('Saved listings')).toBeNull();
+
+    fireEvent.press(getAllByLabelText('Add to favorites')[0]);
+    fireEvent.press(getByLabelText('Shopping basket'));
+    expect(getAllByLabelText('View Desk lamp')).toHaveLength(3);
+    fireEvent.press(getAllByLabelText('View Desk lamp')[2]);
+    expect(queryByText('Saved listings')).toBeNull();
+    expect(queryByText('A working desk lamp.')).toBeTruthy();
+  });
+
   it('shows image upload progress when publishing through the screen', async () => {
     const photo: PickedImage = {
       data: new ArrayBuffer(8),
@@ -74,6 +92,7 @@ describe('MarketplaceScreen', () => {
       previewUri: 'file://photo.jpg',
     };
     let finishCreate: (createdListing: MarketplaceListing) => void = () => {};
+    jest.mocked(loadListings).mockClear();
     jest.mocked(loadListings).mockResolvedValue([]);
     jest.mocked(pickImage).mockResolvedValueOnce(photo);
     jest.mocked(createListing).mockImplementation(

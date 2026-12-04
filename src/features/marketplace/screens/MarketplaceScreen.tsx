@@ -2,7 +2,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   Pressable,
   RefreshControl,
@@ -24,6 +23,7 @@ import { useCreateMarketplaceChat } from '../../chat';
 import { CreateListingForm } from '../components/CreateListingForm';
 import { ListingPhotoGallery } from '../components/ListingPhotoGallery';
 import { MarketplaceListingCard } from '../components/MarketplaceListingCard';
+import { SavedListingsDropdown } from '../components/SavedListingsDropdown';
 import { useCreateMarketplaceListing, useMarketplaceListings } from '../hooks';
 import {
   getMarketplaceCategoryLabel,
@@ -61,6 +61,7 @@ export function MarketplaceScreen() {
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('All');
   const [sortMode, setSortMode] = useState<SortMode>('Recommended');
   const [isSortOpen, setIsSortOpen] = useState(false);
+  const [isBasketOpen, setIsBasketOpen] = useState(false);
   const [isCreateListingOpen, setIsCreateListingOpen] = useState(false);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [tappedListing, setTappedListing] = useState<MarketplaceListing | null>(null);
@@ -130,8 +131,13 @@ export function MarketplaceScreen() {
     }
   };
 
-  const openBasketNotice = () => {
-    Alert.alert('Shopping basket', 'Your basket is empty.');
+  // Favorites live only in this screen's state (nothing persists them), so the
+  // basket lists those favorites that are among the loaded listings.
+  const savedListings = listings.filter((listing) => favoriteIds.includes(listing.id));
+
+  const openSavedListing = (listingId: string) => {
+    setIsBasketOpen(false);
+    setSelectedListing(listings.find((listing) => listing.id === listingId) ?? null);
   };
 
   const handleCreateListing = async (
@@ -193,7 +199,7 @@ export function MarketplaceScreen() {
 
           <IconButton
             accessibilityLabel="Shopping basket"
-            onPress={openBasketNotice}
+            onPress={() => setIsBasketOpen((isOpen) => !isOpen)}
             iconSource={
               require('../../../../assets/shopping-basket-icon.png') as ImageSourcePropType
             }
@@ -306,6 +312,15 @@ export function MarketplaceScreen() {
           </>
         )}
       </ScrollView>
+
+      {isBasketOpen ? (
+        <SavedListingsDropdown
+          listings={savedListings.map(toMarketplaceCardListing)}
+          loading={loading}
+          onClose={() => setIsBasketOpen(false)}
+          onSelectListing={openSavedListing}
+        />
+      ) : null}
 
       <Modal
         animationType="fade"
