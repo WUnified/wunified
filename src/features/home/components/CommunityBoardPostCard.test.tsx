@@ -1,14 +1,27 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+import type { AlertButton } from 'react-native';
 
-import { useCommunityComments, useCreateCommunityComment } from '../hooks';
+import {
+  useCommunityComments,
+  useCreateCommunityComment,
+  useDeleteCommunityComment,
+  useDeleteCommunityPost,
+} from '../hooks';
 import type { CommunityComment, CommunityPost, CreateCommunityCommentInput } from '../types';
 import { CommunityBoardPostCard } from './CommunityBoardPostCard';
 
 jest.mock('../hooks', () => ({
   useCommunityComments: jest.fn(),
   useCreateCommunityComment: jest.fn(),
+  useDeleteCommunityComment: jest.fn(),
+  useDeleteCommunityPost: jest.fn(),
 }));
+
+const submitDeleteComment = jest
+  .fn<(commentId: string) => Promise<void | null>>()
+  .mockResolvedValue(undefined);
 
 const reloadComments = jest.fn<() => Promise<void>>().mockResolvedValue(undefined);
 const loadMoreComments = jest.fn<() => Promise<void>>().mockResolvedValue(undefined);
@@ -64,6 +77,20 @@ describe('CommunityBoardPostCard', () => {
       error: null,
       submit: submitComment.mockResolvedValue(createdComment),
     });
+    jest.mocked(useDeleteCommunityComment).mockReturnValue({
+      saving: false,
+      success: false,
+      error: null,
+      submit: submitDeleteComment.mockResolvedValue(undefined),
+    });
+    jest.mocked(useDeleteCommunityPost).mockReturnValue({
+      saving: false,
+      success: false,
+      error: null,
+      submit: jest
+        .fn<(input: CommunityPost) => Promise<void | null>>()
+        .mockResolvedValue(undefined),
+    });
   });
 
   it('keeps new comments visible without resetting pagination and deduplicates later pages', async () => {
@@ -91,5 +118,51 @@ describe('CommunityBoardPostCard', () => {
 
     fireEvent.press(screen.getByRole('button', { name: 'Load more comments' }));
     expect(loadMoreComments).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers Delete only on the signed-in user's own comments, and hides one once deleted", async () => {
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    feedComments = [comment, createdComment];
+    render(<CommunityBoardPostCard currentUserId="user-1" post={post} />);
+    fireEvent.press(screen.getByRole('button', { name: 'Show comments' }));
+
+    // createdComment is user-1's; comment is user-2's.
+    expect(await screen.findAllByLabelText('Delete comment')).toHaveLength(1);
+    fireEvent.press(screen.getByLabelText('Delete comment'));
+    const buttons: AlertButton[] = alertSpy.mock.calls.at(-1)?.[2] ?? [];
+    const confirm = buttons.find((button) => button.text === 'Delete')?.onPress;
+    await act(() => {
+      confirm?.();
+      return Promise.resolve();
+    });
+
+    expect(submitDeleteComment).toHaveBeenCalledWith(createdComment.id);
+    expect(screen.queryByText('See you there.')).toBeNull();
+    expect(screen.getByText('I will be there!')).toBeTruthy();
+  });
+
+  it('keeps a comment and shows the error when deleting fails', async () => {
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    submitDeleteComment.mockResolvedValue(null);
+    jest.mocked(useDeleteCommunityComment).mockReturnValue({
+      saving: false,
+      success: false,
+      error: 'Failed to delete community comment: network down',
+      submit: submitDeleteComment,
+    });
+    feedComments = [createdComment];
+    render(<CommunityBoardPostCard currentUserId="user-1" post={post} />);
+    fireEvent.press(screen.getByRole('button', { name: 'Show comments' }));
+
+    fireEvent.press(await screen.findByLabelText('Delete comment'));
+    const buttons: AlertButton[] = alertSpy.mock.calls.at(-1)?.[2] ?? [];
+    const confirm = buttons.find((button) => button.text === 'Delete')?.onPress;
+    await act(() => {
+      confirm?.();
+      return Promise.resolve();
+    });
+
+    expect(screen.getByText('See you there.')).toBeTruthy();
+    expect(screen.getByText('Failed to delete community comment: network down')).toBeTruthy();
   });
 });

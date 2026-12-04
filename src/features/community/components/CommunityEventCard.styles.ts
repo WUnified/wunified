@@ -34,6 +34,18 @@ export const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 4,
   },
+  organizerActions: {
+    flexDirection: 'row',
+    gap: 20,
+    marginBottom: 8,
+  },
+  organizerAction: {
+    ...Typography.label,
+    color: Colors.primary,
+  },
+  organizerDelete: {
+    color: Colors.danger,
+  },
   attendance: {
     ...Typography.caption,
     color: Colors.textDim,

@@ -14,6 +14,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { IconButton } from '../../../components/IconButton';
 import { Colors } from '../../../constants/colors';
 import { getTabBarContentClearance } from '../../../constants/tabBar';
+import { useSession } from '../../auth';
 import { CommunityBoardPostCard } from '../components/CommunityBoardPostCard';
 import { CreateCommunityPostModal } from '../components/CreateCommunityPostModal';
 import { HomeDashboardSections } from '../components/HomeDashboardSections';
@@ -34,6 +35,10 @@ export function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { posts, loading, loadingMore, hasMore, error, reload, loadMore } = useCommunityPosts();
   const createPost = useCreateCommunityPost();
+  const { session } = useSession();
+  // Hidden locally after a delete instead of reloading the feed, which would reset paging.
+  const [deletedPostIds, setDeletedPostIds] = useState<string[]>([]);
+  const visiblePosts = posts.filter((post) => !deletedPostIds.includes(post.id));
   const [composerVisible, setComposerVisible] = useState(false);
   const [notificationsVisible, setNotificationsVisible] = useState(false);
 
@@ -119,7 +124,7 @@ export function HomeScreen() {
           styles.feedContent,
           { paddingBottom: getTabBarContentClearance(insets.bottom) },
         ]}
-        data={posts}
+        data={visiblePosts}
         keyExtractor={(post) => post.id}
         onEndReached={() => {
           if (hasMore && !loadingMore) void loadMore();
@@ -154,7 +159,13 @@ export function HomeScreen() {
             <ActivityIndicator color={Colors.primary} style={styles.loadingMore} />
           ) : undefined
         }
-        renderItem={({ item }: { item: CommunityPost }) => <CommunityBoardPostCard post={item} />}
+        renderItem={({ item }: { item: CommunityPost }) => (
+          <CommunityBoardPostCard
+            currentUserId={session?.user.id ?? null}
+            onDeleted={(postId) => setDeletedPostIds((current) => [...current, postId])}
+            post={item}
+          />
+        )}
       />
 
       <CreateCommunityPostModal
