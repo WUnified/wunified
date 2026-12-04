@@ -156,6 +156,21 @@ plain-text file; existing sessions move over on first launch without signing any
 - [src/features/home/screens/HomeScreen.tsx](../src/features/home/screens/HomeScreen.tsx#L36-L40) — L36–40: passes the signed-in user and hides deleted posts
 
 **Summary:** Authors can now delete what they posted, using RLS delete policies that already existed but had no code path. Covered by API, component, screen, and integration tests.
+## 2026-12-02 — Edit and delete your own events (FUNC-02)
+
+**Prompt:** "Continue with what I should work on next." Next core gap after FUNC-14 and FUNC-15: organizers editing and deleting the events they created.
+
+**Files changed:**
+- [src/lib/db/events.ts](../src/lib/db/events.ts#L160-L219) — L160–219: `updateEvent`, `deleteEvent` (owner-scoped, `NOT_FOUND`); `createdBy` added to `EventDto`
+- [src/lib/db/events.int.test.ts](../src/lib/db/events.int.test.ts#L68-L126) — L68–126: integration tests for edit, delete with RSVP cascade, other users denied, signed-out
+- [src/features/community/events.api.ts](../src/features/community/events.api.ts#L49-L69) — L49–69: `updateCommunityEvent`, `deleteCommunityEvent`
+- [src/features/community/eventForm.ts](../src/features/community/eventForm.ts#L96-L123) — L96–123: `toEventFormValues` prefills the form in local time
+- [src/features/community/eventEdits.hooks.ts](../src/features/community/eventEdits.hooks.ts#L1-L93) — L1–93: `useOrganizerEventActions`
+- [src/features/community/components/CommunityEventCard.tsx](../src/features/community/components/CommunityEventCard.tsx#L45-L68) — L45–68: Edit/Delete for the organizer
+- [src/features/community/components/CreateCommunityEventForm.tsx](../src/features/community/components/CreateCommunityEventForm.tsx#L11-L29) — L11–29: `mode="edit"` with initial values
+- [src/features/community/screens/CommunityScreen.tsx](../src/features/community/screens/CommunityScreen.tsx#L285-L305) — L285–305: edit modal and delete confirmation
+
+**Summary:** Organizers can now fix or cancel their events, using RLS policies that already existed. Covered by form, API, screen, and integration tests.
 
 ---
 
