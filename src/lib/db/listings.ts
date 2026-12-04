@@ -39,6 +39,8 @@ export type ListingDto = {
 
 // Mirrors the market_listings.status check constraint.
 export const LISTING_STATUSES = ['active', 'sold', 'reserved', 'archived'] as const;
+export const LISTING_TITLE_MAX_LENGTH = 100;
+export const LISTING_DESCRIPTION_MAX_LENGTH = 2000;
 export type ListingStatus = (typeof LISTING_STATUSES)[number];
 
 export type CreateListingInput = {
@@ -199,6 +201,18 @@ export class ListingsRepository {
       throw new ListingsRepositoryError(
         'VALIDATION',
         'Title, description, category, and a non-negative price are required.',
+      );
+    }
+
+    // Same limits as the market_listings check constraints; checking here gives a clear
+    // message instead of a raw constraint name.
+    if (
+      title.length > LISTING_TITLE_MAX_LENGTH ||
+      description.length > LISTING_DESCRIPTION_MAX_LENGTH
+    ) {
+      throw new ListingsRepositoryError(
+        'VALIDATION',
+        `Titles are limited to ${LISTING_TITLE_MAX_LENGTH} characters and descriptions to ${LISTING_DESCRIPTION_MAX_LENGTH}.`,
       );
     }
 
