@@ -95,7 +95,8 @@ describe('MarketplaceScreen', () => {
     jest.mocked(loadListings).mockResolvedValue([listing]);
     const { getAllByLabelText, getByLabelText, getByText, queryByText } = renderMarketplaceScreen();
 
-    await waitFor(() => expect(getAllByLabelText('Add to favorites')).toHaveLength(2));
+    // While browsing, the grid skips what Recently listed already shows, so one card.
+    await waitFor(() => expect(getAllByLabelText('Add to favorites')).toHaveLength(1));
     fireEvent.press(getByLabelText('Saved listings'));
     expect(getByText(/No saved listings yet/)).toBeTruthy();
     fireEvent.press(getByLabelText('Saved listings'));
@@ -103,8 +104,8 @@ describe('MarketplaceScreen', () => {
 
     fireEvent.press(getAllByLabelText('Add to favorites')[0]);
     fireEvent.press(getByLabelText('Saved listings'));
-    expect(getAllByLabelText('View Desk lamp')).toHaveLength(3);
-    fireEvent.press(getAllByLabelText('View Desk lamp')[2]);
+    expect(getAllByLabelText('View Desk lamp')).toHaveLength(2);
+    fireEvent.press(getAllByLabelText('View Desk lamp')[1]);
     expect(queryByText('Saved')).toBeNull();
     expect(queryByText('A working desk lamp.')).toBeTruthy();
   });
