@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { styles as profileStyles } from './ProfileScreen.styles';
 import { Colors } from '../../../constants/colors';
 import { Typography } from '../../../constants/typography';
 import { saveDataExport } from '../dataExport';
-import { styles as profileStyles } from './ProfileScreen.styles';
 
 export function DataExportButton() {
   const [exporting, setExporting] = useState(false);
