@@ -40,7 +40,7 @@ type ProfileEditSectionProps = {
 
 type ProfileDisplaySectionProps = {
   profile: ProfileRecord;
-  signOutButton: ReactNode;
+  accountActions: ReactNode;
   onEdit: () => void;
 };
 
@@ -187,7 +187,7 @@ export function ProfileEditSection({
 
 export function ProfileDisplaySection({
   profile,
-  signOutButton,
+  accountActions,
   onEdit,
 }: ProfileDisplaySectionProps) {
   const insets = useSafeAreaInsets();
@@ -261,7 +261,7 @@ export function ProfileDisplaySection({
           >
             <Text style={styles.buttonLabel}>Edit profile</Text>
           </Pressable>
-          {signOutButton}
+          {accountActions}
         </View>
       </ScrollView>
     </SafeAreaView>

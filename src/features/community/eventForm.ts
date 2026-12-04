@@ -1,4 +1,4 @@
-import type { CreateEventInput } from '../../lib/db';
+import type { CreateEventInput, EventDto } from '../../lib/db';
 
 export interface EventFormValues {
   title: string;
@@ -91,5 +91,33 @@ export function toCreateEventInput(values: EventFormValues): CreateEventInput | 
     location: values.location.trim(),
     startTime,
     endTime: values.endDate.trim() ? toLocalIso(values.endDate, values.endTime) : null,
+  };
+}
+
+function pad(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+// The reverse of toLocalIso: the form takes local wall-clock time, so a stored UTC
+// timestamp is shown in the organizer's own time zone.
+function toLocalParts(iso: string): { date: string; time: string } {
+  const value = new Date(iso);
+  return {
+    date: `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`,
+    time: `${pad(value.getHours())}:${pad(value.getMinutes())}`,
+  };
+}
+
+export function toEventFormValues(event: EventDto): EventFormValues {
+  const start = toLocalParts(event.startTime);
+  const end = event.endTime ? toLocalParts(event.endTime) : null;
+  return {
+    title: event.title,
+    description: event.description,
+    location: event.location,
+    startDate: start.date,
+    startTime: start.time,
+    endDate: end?.date ?? '',
+    endTime: end?.time ?? '',
   };
 }

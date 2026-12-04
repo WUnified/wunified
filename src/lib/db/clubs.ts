@@ -27,7 +27,8 @@ export type ClubDto = {
   /** Bucket-relative path in club-images, not a URL. */
   logo: string | null;
   banner: string | null;
-  createdBy: string;
+  /** Null once the founder has deleted their account; ownership lives in memberships. */
+  createdBy: string | null;
   createdAt: string;
   updatedAt: string;
 };

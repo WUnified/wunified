@@ -6,6 +6,7 @@ import type { CommunityEvent } from './events.types';
 const events: CommunityEvent[] = [
   {
     id: 'past',
+    createdBy: 'organizer-1',
     title: 'Past event',
     description: 'Completed event',
     location: 'Student center',
@@ -15,6 +16,7 @@ const events: CommunityEvent[] = [
   },
   {
     id: 'upcoming-campus',
+    createdBy: 'organizer-1',
     title: 'Campus event',
     description: 'Upcoming event',
     location: 'Campus lawn',

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { changeAvatar, loadCurrentProfile, saveProfile } from './api';
+import { changeAvatar, deleteAccount, loadCurrentProfile, saveProfile } from './api';
 import type { ProfileDraft, ProfileRecord } from './types';
 
 // Avatar upload state: loading flag plus an error message the screen can show.
@@ -96,4 +96,28 @@ export function useProfileMutation() {
     error,
     updateProfile,
   };
+}
+
+export function useDeleteAccount() {
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function confirmDelete(): Promise<boolean> {
+    setDeleting(true);
+    setError(null);
+
+    try {
+      await deleteAccount();
+      return true;
+    } catch (deleteError: unknown) {
+      setError(
+        deleteError instanceof Error ? deleteError.message : 'Unable to delete your account.',
+      );
+      return false;
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  return { deleting, error, confirmDelete };
 }

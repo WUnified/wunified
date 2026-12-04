@@ -6,13 +6,15 @@ import { supabase } from '../supabase';
 
 export type EventRow = Pick<
   Tables<'events'>,
-  'id' | 'title' | 'description' | 'location' | 'start_time' | 'end_time'
+  'id' | 'created_by' | 'title' | 'description' | 'location' | 'start_time' | 'end_time'
 >;
 export type EventRsvpRow = Pick<Tables<'event_rsvps'>, 'event_id' | 'status'>;
 export type EventRsvpStatus = 'going' | 'maybe' | 'cancelled';
 
 export interface EventDto {
   id: string;
+  /** The organizer's user ID; only they may edit or delete the event. */
+  createdBy: string;
   title: string;
   description: string;
   location: string;
@@ -33,7 +35,8 @@ export type MyEventRsvpDto = {
   status: Exclude<EventRsvpStatus, 'cancelled'>;
 };
 
-export type EventsRepositoryErrorCode = 'CONFIGURATION' | 'UNAUTHENTICATED' | 'DATABASE';
+export type EventsRepositoryErrorCode =
+  'CONFIGURATION' | 'UNAUTHENTICATED' | 'DATABASE' | 'NOT_FOUND';
 
 export class EventsRepositoryError extends Error {
   readonly code: EventsRepositoryErrorCode;
@@ -45,7 +48,7 @@ export class EventsRepositoryError extends Error {
   }
 }
 
-const EVENT_COLUMNS = 'id, title, description, location, start_time, end_time';
+const EVENT_COLUMNS = 'id, created_by, title, description, location, start_time, end_time';
 const ACTIVE_RSVP_STATUSES = ['going', 'maybe'] as const;
 const QUERY_PAGE_SIZE = 1000;
 
@@ -74,6 +77,7 @@ function mapDatabaseError(
 function mapEvent(row: EventRow): EventDto {
   return {
     id: row.id,
+    createdBy: row.created_by,
     title: row.title,
     description: row.description,
     location: row.location,
@@ -151,6 +155,66 @@ export class EventsRepository {
     }
 
     return mapEvent(data);
+  }
+
+  /**
+   * Updates one of the signed-in user's own events.
+   * @throws EventsRepositoryError NOT_FOUND when no event with that ID belongs to the user.
+   */
+  async updateEvent(eventId: string, input: CreateEventInput): Promise<EventDto> {
+    const userId = await this.getCurrentUserId('edit an event');
+    // The creator filter mirrors the RLS update policy. RLS hides other people's rows by
+    // matching nothing rather than erroring, so "no row" below covers both cases.
+    const { data, error } = await requireClient(this.client)
+      .from('events')
+      .update({
+        title: input.title,
+        description: input.description,
+        location: input.location,
+        start_time: input.startTime,
+        end_time: input.endTime,
+      })
+      .eq('id', eventId)
+      .eq('created_by', userId)
+      .select(EVENT_COLUMNS)
+      .maybeSingle();
+
+    if (error) {
+      throw mapDatabaseError('update event', error);
+    }
+    if (!data) {
+      throw new EventsRepositoryError(
+        'NOT_FOUND',
+        'That event was not found, or it is not yours to change.',
+      );
+    }
+
+    return mapEvent(data);
+  }
+
+  /**
+   * Deletes one of the signed-in user's own events. RSVPs go with it (the RSVP
+   * foreign key cascades).
+   * @throws EventsRepositoryError NOT_FOUND when no event with that ID belongs to the user.
+   */
+  async deleteEvent(eventId: string): Promise<void> {
+    const userId = await this.getCurrentUserId('delete an event');
+    const { data, error } = await requireClient(this.client)
+      .from('events')
+      .delete()
+      .eq('id', eventId)
+      .eq('created_by', userId)
+      .select('id');
+
+    if (error) {
+      throw mapDatabaseError('delete event', error);
+    }
+    if (!data?.length) {
+      throw new EventsRepositoryError(
+        'NOT_FOUND',
+        'That event was not found, or it is not yours to delete.',
+      );
+    }
   }
 
   async listMyRsvps(): Promise<MyEventRsvpDto[]> {
