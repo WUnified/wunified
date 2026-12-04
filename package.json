@@ -23,6 +23,7 @@
     "dev:down": "docker compose down",
     "dev:reset": "docker compose down -v && docker compose up",
     "dev:logs": "docker compose logs -f",
+    "db:drill": "node scripts/db/drill.js",
     "prepare": "husky",
     "validate:archive": "sh scripts/validation/run-all.sh"
   },
