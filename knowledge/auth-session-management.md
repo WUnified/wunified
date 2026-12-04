@@ -281,6 +281,26 @@ comes from depends on the platform:
 - `expo-secure-store` is in Expo Go. A development or production build needs a rebuild,
   because the package adds a config plugin in `app.json`.
 
+## Personal Data Export (ETH-05)
+
+Profile → **Download my data** calls `saveDataExport()` in
+`src/features/profile/dataExport.ts`, which gets the data from
+`exportCurrentUserData()` (`src/lib/db/accountExport.ts`).
+
+- The export is the student's own rows only: profile, every listing (including sold and
+  archived), posts, comments, events created, RSVPs, clubs created, club memberships, and
+  chat messages they sent. Other people's messages in the same chats are left out on
+  purpose, because they are someone else's data.
+- Each table uses an explicit column list, so a new column is not exported until
+  someone adds it on purpose. Bump `DATA_EXPORT_VERSION` when the shape changes.
+- Web downloads `wunified-data-YYYY-MM-DD.json`. iOS and Android open the system share
+  sheet with the JSON text (save to Files, AirDrop, email). That avoids adding
+  `expo-file-system` and `expo-sharing` just to write a temporary file. If a real file
+  attachment is ever needed on phones, those are the packages to add.
+- Known limit: PostgREST returns at most 1,000 rows per query, so a student with more
+  than 1,000 sent messages would get a truncated message list. No current account is
+  close to that.
+
 ## Testing Auth Flows
 
 See [`testing-strategy.md`](testing-strategy.md) for the full rules. Auth behaviour is

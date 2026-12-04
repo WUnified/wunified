@@ -72,6 +72,11 @@ export {
   type ProfileSummary,
 } from './profileSummary';
 export {
+  DATA_EXPORT_VERSION,
+  exportCurrentUserData,
+  type PersonalDataExport,
+} from './accountExport';
+export {
   fetchCurrentUserProfile,
   fetchProfileByUserId,
   updateCurrentUserProfile,
