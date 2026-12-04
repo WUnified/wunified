@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Alert, Image, Pressable, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, Text, TextInput, View } from 'react-native';
 
+import { styles } from './CommunityBoardPostCard.styles';
 import { Colors } from '../../../constants/colors';
+import { confirmDestructive } from '../../../lib/confirmDestructive';
 import { storageRepository } from '../../../lib/db';
 import {
   useCommunityComments,
@@ -10,7 +12,6 @@ import {
   useDeleteCommunityPost,
 } from '../hooks';
 import type { CommunityComment, CommunityPost } from '../types';
-import { styles } from './CommunityBoardPostCard.styles';
 
 interface CommunityBoardPostCardProps {
   post: CommunityPost;
@@ -64,34 +65,30 @@ export function CommunityBoardPostCard({
   }
 
   function confirmDeletePost() {
-    Alert.alert('Delete post?', 'This removes the post and its comments for everyone.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => {
-          void deletePost.submit(post).then((result) => {
-            // submit resolves to null on failure; void operations resolve to undefined.
-            if (result !== null) onDeleted?.(post.id);
-          });
-        },
+    confirmDestructive({
+      title: 'Delete post?',
+      message: 'This removes the post and its comments for everyone.',
+      confirmLabel: 'Delete',
+      onConfirm: () => {
+        void deletePost.submit(post).then((result) => {
+          // submit resolves to null on failure; void operations resolve to undefined.
+          if (result !== null) onDeleted?.(post.id);
+        });
       },
-    ]);
+    });
   }
 
   function confirmDeleteComment(commentId: string) {
-    Alert.alert('Delete comment?', 'This removes your comment for everyone.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => {
-          void deleteComment.submit(commentId).then((result) => {
-            if (result !== null) setDeletedCommentIds((current) => [...current, commentId]);
-          });
-        },
+    confirmDestructive({
+      title: 'Delete comment?',
+      message: 'This removes your comment for everyone.',
+      confirmLabel: 'Delete',
+      onConfirm: () => {
+        void deleteComment.submit(commentId).then((result) => {
+          if (result !== null) setDeletedCommentIds((current) => [...current, commentId]);
+        });
       },
-    ]);
+    });
   }
 
   return (
