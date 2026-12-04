@@ -15,6 +15,7 @@ export {
   useChangeClubImage,
   useUpdateClub,
 } from './hooks';
+export { loadMyMemberships } from './api';
 export { CLUB_MEMBERSHIP_STATUSES, CLUB_ROLES, isClubMembershipStatus, isClubRole } from './types';
 export type {
   ChangeMemberRoleVariables,

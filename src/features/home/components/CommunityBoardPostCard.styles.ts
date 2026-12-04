@@ -83,10 +83,10 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   commentIcon: {
-    color: Colors.textDim,
-    fontFamily: Fonts.body,
-    fontSize: 18,
+    height: 18,
     marginRight: 7,
+    tintColor: Colors.textDim,
+    width: 18,
   },
   commentActionText: {
     ...Typography.caption,

@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -17,11 +18,8 @@ import { useSession } from '../../auth';
 import { CommunityBoardPostCard } from '../components/CommunityBoardPostCard';
 import { CreateCommunityPostModal } from '../components/CreateCommunityPostModal';
 import { HomeDashboardSections } from '../components/HomeDashboardSections';
-import {
-  HOME_DASHBOARD_MOCK_EVENTS,
-  HOME_DASHBOARD_MOCK_NOTIFICATIONS,
-  HOME_DASHBOARD_MOCK_ORGANIZATION_ACTIVITY,
-} from '../homeDashboardMockData';
+import type { HomeDashboardNotification } from '../dashboard';
+import { useHomeDashboard } from '../dashboard.hooks';
 import { useCommunityPosts, useCreateCommunityPost } from '../hooks';
 import type { CommunityPost } from '../types';
 import { styles } from './HomeScreen.styles';
@@ -39,6 +37,26 @@ export function HomeScreen() {
   const visiblePosts = posts.filter((post) => !deletedPostIds.includes(post.id));
   const [composerVisible, setComposerVisible] = useState(false);
   const [notificationsVisible, setNotificationsVisible] = useState(false);
+  const dashboard = useHomeDashboard();
+  const router = useRouter();
+  const hasUnread = dashboard.notifications.some((notification) => notification.unread);
+
+  function openNotification(notification: HomeDashboardNotification) {
+    setNotificationsVisible(false);
+    if (notification.target.kind === 'chat') {
+      router.push({
+        pathname: '/conversation/[chatId]',
+        params: { chatId: notification.target.chatId },
+      });
+    } else {
+      router.push('/community');
+    }
+  }
+
+  function refreshAll() {
+    void reload();
+    void dashboard.reload();
+  }
 
   async function handleCreatePost(input: { title: string; body: string }) {
     const createdPost = await createPost.submit(input);
@@ -103,7 +121,8 @@ export function HomeScreen() {
           style={({ pressed }) => [styles.notificationButton, pressed && styles.pressed]}
         >
           <Image resizeMode="contain" source={bellIcon} style={styles.notificationIcon} />
-          <View style={styles.notificationBadge} />
+          {/* The dot means something is actually unread, not just that the bell exists. */}
+          {hasUnread ? <View style={styles.notificationBadge} /> : null}
         </Pressable>
       </View>
 
@@ -127,7 +146,7 @@ export function HomeScreen() {
         onEndReachedThreshold={0.5}
         refreshControl={
           <RefreshControl
-            onRefresh={() => void reload()}
+            onRefresh={refreshAll}
             refreshing={loading && posts.length > 0}
             tintColor={Colors.primary}
           />
@@ -135,12 +154,15 @@ export function HomeScreen() {
         ListHeaderComponent={
           <View>
             <HomeDashboardSections
-              events={HOME_DASHBOARD_MOCK_EVENTS}
-              notifications={HOME_DASHBOARD_MOCK_NOTIFICATIONS}
+              error={dashboard.error}
+              events={dashboard.events}
+              loading={dashboard.loading}
+              notifications={dashboard.notifications}
               notificationsVisible={notificationsVisible}
               onCloseNotifications={() => setNotificationsVisible(false)}
               onOpenNotifications={() => setNotificationsVisible(true)}
-              organizationActivity={HOME_DASHBOARD_MOCK_ORGANIZATION_ACTIVITY}
+              onSelectNotification={openNotification}
+              organizationActivity={dashboard.clubs}
             />
             <View style={styles.feedHeading}>
               <Text style={styles.feedTitle}>Community board</Text>
