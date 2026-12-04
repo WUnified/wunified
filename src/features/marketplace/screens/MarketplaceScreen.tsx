@@ -25,12 +25,16 @@ import { useCreateMarketplaceChat } from '../../chat';
 import { CreateListingForm } from '../components/CreateListingForm';
 import { ListingPhotoGallery } from '../components/ListingPhotoGallery';
 import { MarketplaceListingCard } from '../components/MarketplaceListingCard';
+import { PriceRangeFilter } from '../components/PriceRangeFilter';
+import { SavedListingsDropdown } from '../components/SavedListingsDropdown';
 import { useCreateMarketplaceListing, useMarketplaceListings } from '../hooks';
 import {
   getMarketplaceCategoryLabel,
   getListingImageUrls,
   toMarketplaceCardListing,
 } from '../presentation';
+import { NO_PRICE_RANGE, formatPriceRange, hasPriceRange, isInPriceRange } from '../priceFilter';
+import type { PriceRange } from '../priceFilter';
 import { rankRecommended } from '../ranking';
 import { queryTerms, rankSearchResults, searchListings } from '../search';
 import { MARKETPLACE_CATEGORIES } from '../types';
@@ -59,7 +63,9 @@ export function MarketplaceScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('All');
   const [sortMode, setSortMode] = useState<SortMode>('Recommended');
+  const [priceRange, setPriceRange] = useState<PriceRange>(NO_PRICE_RANGE);
   const [isSortOpen, setIsSortOpen] = useState(false);
+  const [isSavedOpen, setIsSavedOpen] = useState(false);
   const [isCreateListingOpen, setIsCreateListingOpen] = useState(false);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [tappedListing, setTappedListing] = useState<MarketplaceListing | null>(null);
@@ -93,7 +99,11 @@ export function MarketplaceScreen() {
   const now = new Date();
   const isSearching = queryTerms(searchQuery).length > 0;
   const searchResults = searchListings(
-    listings.filter((listing) => activeCategory === 'All' || listing.category === activeCategory),
+    listings.filter(
+      (listing) =>
+        (activeCategory === 'All' || listing.category === activeCategory) &&
+        isInPriceRange(listing.price, priceRange),
+    ),
     searchQuery,
   );
   const matchingListings = searchResults.map((result) => result.listing);
@@ -155,6 +165,15 @@ export function MarketplaceScreen() {
     return true;
   };
 
+  // Favorites live only in this screen's state (nothing persists them), so Saved
+  // lists those favorites that are among the loaded listings.
+  const savedListings = listings.filter((listing) => favoriteIds.includes(listing.id));
+
+  const openSavedListing = (listingId: string) => {
+    setIsSavedOpen(false);
+    setSelectedListing(listings.find((listing) => listing.id === listingId) ?? null);
+  };
+
   return (
     <View style={styles.page}>
       <ScrollView
@@ -198,6 +217,17 @@ export function MarketplaceScreen() {
             />
           </View>
 
+          {/* Its own button, so the header's last button stays free for My listings. */}
+          <Pressable
+            accessibilityLabel="Saved listings"
+            accessibilityRole="button"
+            accessibilityState={{ expanded: isSavedOpen }}
+            onPress={() => setIsSavedOpen((isOpen) => !isOpen)}
+            style={({ pressed }) => [styles.savedButton, pressed && styles.savedButtonPressed]}
+          >
+            <Text style={styles.savedIcon}>{favoriteIds.length > 0 ? '♥' : '♡'}</Text>
+          </Pressable>
+
           <IconButton
             accessibilityLabel="Shopping basket"
             onPress={openBasketNotice}
@@ -239,6 +269,19 @@ export function MarketplaceScreen() {
             })}
           </ScrollView>
         </View>
+
+        {hasPriceRange(priceRange) ? (
+          <Pressable
+            accessibilityLabel={`Clear price filter, ${formatPriceRange(priceRange)}`}
+            accessibilityRole="button"
+            onPress={() => setPriceRange(NO_PRICE_RANGE)}
+            style={[styles.categoryChip, styles.categoryChipActive, styles.priceChip]}
+          >
+            <Text style={[styles.categoryLabel, styles.categoryLabelActive]}>
+              {formatPriceRange(priceRange)} ✕
+            </Text>
+          </Pressable>
+        ) : null}
 
         {loading ? (
           <View style={styles.statusState}>
@@ -316,6 +359,15 @@ export function MarketplaceScreen() {
         )}
       </ScrollView>
 
+      {isSavedOpen ? (
+        <SavedListingsDropdown
+          listings={savedListings.map(toMarketplaceCardListing)}
+          loading={loading}
+          onClose={() => setIsSavedOpen(false)}
+          onSelectListing={openSavedListing}
+        />
+      ) : null}
+
       <Modal
         animationType="fade"
         onRequestClose={() => setIsSortOpen(false)}
@@ -324,7 +376,7 @@ export function MarketplaceScreen() {
       >
         <Pressable onPress={() => setIsSortOpen(false)} style={styles.modalBackdrop}>
           <Pressable onPress={(event) => event.stopPropagation()} style={styles.sortSheet}>
-            <Text style={styles.sheetTitle}>Sort listings</Text>
+            <Text style={styles.sheetTitle}>Sort and filter</Text>
             {SORT_MODES.map((mode) => {
               const isSelected = sortMode === mode;
 
@@ -348,6 +400,13 @@ export function MarketplaceScreen() {
                 </Pressable>
               );
             })}
+            <PriceRangeFilter
+              onApply={(range) => {
+                setPriceRange(range);
+                setIsSortOpen(false);
+              }}
+              range={priceRange}
+            />
           </Pressable>
         </Pressable>
       </Modal>
@@ -435,8 +494,22 @@ export function MarketplaceScreen() {
 }
 
 const styles = StyleSheet.create({
+  // Same size as IconButton, with the listing cards' heart glyph.
+  savedButton: {
+    alignItems: 'center',
+    height: 44,
+    justifyContent: 'center',
+    width: 44,
+  },
+  savedButtonPressed: {
+    opacity: 0.8,
+  },
+  savedIcon: {
+    color: Colors.primary,
+    fontSize: 22,
+    lineHeight: 26,
+  },
   page: {
-    backgroundColor: Colors.background,
     flex: 1,
   },
   content: {
@@ -494,6 +567,12 @@ const styles = StyleSheet.create({
     height: 36,
     justifyContent: 'center',
     paddingHorizontal: 16,
+  },
+  // Sits just under the category row, which already ends with a 22px bottom margin.
+  priceChip: {
+    alignSelf: 'flex-start',
+    marginBottom: 18,
+    marginTop: -10,
   },
   categoryChipActive: {
     backgroundColor: Colors.primary,

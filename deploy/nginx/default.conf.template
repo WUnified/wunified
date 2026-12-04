@@ -1,0 +1,45 @@
+# Rendered by the nginx image's envsubst step at container start. Only variables
+# that are set in the environment are substituted, so nginx's own $uri etc. survive.
+server {
+  listen 8080;
+  server_name _;
+  root /usr/share/nginx/html;
+
+  # The JS bundle is about 1.8 MB raw and about 0.47 MB compressed.
+  gzip on;
+  gzip_comp_level 6;
+  gzip_min_length 1024;
+  gzip_types text/css application/javascript application/json image/svg+xml;
+
+  # Liveness: the web server is up and serving. No dependencies.
+  location = /healthz {
+    access_log off;
+    default_type text/plain;
+    return 200 'ok\n';
+  }
+
+  # Readiness: the backend this build talks to answers its auth health check.
+  # A 5xx here means the app would load but sign-in and data would fail.
+  location = /readyz {
+    access_log off;
+    proxy_pass ${SUPABASE_HEALTH_URL};
+    proxy_set_header apikey "${SUPABASE_ANON_KEY}";
+    proxy_ssl_server_name on;
+    proxy_connect_timeout 3s;
+    proxy_read_timeout 3s;
+  }
+
+  # Hashed bundles never change under the same name.
+  location /_expo/ {
+    expires 1y;
+    add_header Cache-Control "public, immutable";
+    try_files $uri =404;
+  }
+
+  # Single-page app: unknown paths (deep links such as /login) get index.html and
+  # the client-side router takes it from there.
+  location / {
+    add_header Cache-Control "no-cache";
+    try_files $uri $uri.html $uri/ /index.html;
+  }
+}
