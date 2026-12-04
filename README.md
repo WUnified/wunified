@@ -15,7 +15,7 @@ Built by Team Campus Core for WSU Senior Design II (CS 598).
 
 | | |
 |---|---|
-| **Live app** | **https://TEAM-TO-ADD-DOMAIN** |
+| **Live app** | **https://wunified.pages.dev** |
 | **Downloads** | [Latest release](https://github.com/WUnified/wunified/releases/latest): Docker image, Android APK, web build |
 | **Docs** | [Maintenance manual](docs/MAINTENANCE_MANUAL.md) · [Deployment runbook](docs/DEPLOYMENT.md) · [Validation report](docs/VALIDATION_REPORT.md) · [AI usage log](AI_USAGE_LOG.md) |
 

@@ -59,6 +59,7 @@ jobs:
         run: |
           npm ci
           npx expo export --platform web --output-dir dist
+          sh scripts/web/prepare-pages.sh dist
           printf '{"version":"%s","env":"%s"}\n' "$EXPO_PUBLIC_APP_VERSION" "$EXPO_PUBLIC_APP_ENV" > dist/version.json
 
       - name: Deploy to Cloudflare Pages

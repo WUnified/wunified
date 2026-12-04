@@ -71,7 +71,7 @@ Sentry organization so the project outlives any single account.
    | Setting | Value |
    |---|---|
    | Framework preset | None |
-   | Build command | `npx expo export --platform web --output-dir dist` |
+   | Build command | `npx expo export --platform web --output-dir dist && sh scripts/web/prepare-pages.sh dist` |
    | Build output directory | `dist` |
    | Environment variables | `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_APP_ENV=production`, `NODE_VERSION=20` |
 
@@ -79,6 +79,10 @@ Sentry organization so the project outlives any single account.
    `/login` work because Pages serves `index.html` for unknown paths when the build has no
    `404.html`. Pages may log a warning that the `public/_redirects` rule loops and is
    ignored; that is expected, since the rule is there for Netlify.
+   **Fonts:** the export puts the Google Fonts files under `dist/assets/node_modules/`,
+   and Pages never uploads a folder with that name, so without
+   `scripts/web/prepare-pages.sh` the app stops on "Font loading error". The build
+   command above runs it.
 4. **Health probes.** The `functions/` folder holds two Cloudflare Pages Functions that
    Pages deploys with the site: `/healthz` (liveness, always 200 while Pages serves the
    deployment) and `/readyz` (readiness, 200 only when Supabase Auth answers, otherwise
@@ -101,6 +105,7 @@ EXPO_PUBLIC_SUPABASE_URL=https://<project>.supabase.co \
 EXPO_PUBLIC_SUPABASE_ANON_KEY=<anon key> \
 EXPO_PUBLIC_SENTRY_DSN=<dsn> EXPO_PUBLIC_APP_ENV=production \
   npx expo export --platform web --output-dir dist
+sh scripts/web/prepare-pages.sh dist   # Pages won't upload assets/node_modules (fonts)
 npx wrangler@4 pages deploy dist --project-name wunified --branch main
 # Runtime values for the /readyz function (once; they persist across deploys):
 npx wrangler@4 pages secret put EXPO_PUBLIC_SUPABASE_URL --project-name wunified
