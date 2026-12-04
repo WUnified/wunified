@@ -1,6 +1,15 @@
 import { useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 
+import { PhotoViewer } from '../../../components/PhotoViewer';
 import { Colors } from '../../../constants/colors';
 import { Fonts } from '../../../constants/typography';
 
@@ -13,6 +22,7 @@ export function ListingPhotoGallery({ images, listingTitle }: ListingPhotoGaller
   const { width: windowWidth } = useWindowDimensions();
   const [width, setWidth] = useState(windowWidth);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [viewerUrl, setViewerUrl] = useState<string | null>(null);
 
   if (images.length === 0) {
     return (
@@ -37,29 +47,40 @@ export function ListingPhotoGallery({ images, listingTitle }: ListingPhotoGaller
         showsHorizontalScrollIndicator={false}
       >
         {images.map((image, index) => (
-          <Image
-            accessibilityLabel={`${listingTitle}, photo ${index + 1} of ${images.length}`}
+          <Pressable
+            accessibilityHint="Opens the whole photo full screen"
+            accessibilityLabel={`Enlarge photo ${index + 1} of ${images.length}`}
+            accessibilityRole="imagebutton"
             key={`${image}-${index}`}
-            resizeMode="contain"
-            source={{ uri: image }}
-            style={[styles.image, { width }]}
-          />
+            onPress={() => setViewerUrl(image)}
+          >
+            <Image
+              accessibilityLabel={`${listingTitle}, photo ${index + 1} of ${images.length}`}
+              resizeMode="contain"
+              source={{ uri: image }}
+              style={[styles.image, { width }]}
+            />
+          </Pressable>
         ))}
       </ScrollView>
-      {images.length > 1 ? (
-        <View pointerEvents="none" style={styles.counter}>
-          <Text style={styles.counterText}>
-            {currentIndex + 1} / {images.length} · Swipe to view
-          </Text>
-        </View>
-      ) : null}
+      {/* Always shown, so students know the whole photo is a tap away. */}
+      <View pointerEvents="none" style={styles.counter}>
+        <Text style={styles.counterText}>
+          {images.length > 1
+            ? `${currentIndex + 1} / ${images.length} · Tap to enlarge`
+            : 'Tap to enlarge'}
+        </Text>
+      </View>
+      <PhotoViewer onClose={() => setViewerUrl(null)} url={viewerUrl} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   image: {
-    backgroundColor: Colors.border,
+    // The detail view shows the whole photo; a dark matte frames tall photos instead
+    // of bright bars.
+    backgroundColor: Colors.background,
     height: 240,
   },
   placeholder: {

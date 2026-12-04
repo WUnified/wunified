@@ -92,7 +92,7 @@ describe('MarketplaceListingCard', () => {
   );
 
   it.each(['grid', 'trending'] as const)(
-    'shows complete photos and changes images independently of card navigation for %s cards',
+    'shows square, filled photos and changes images independently of card navigation for %s cards',
     (variant) => {
       const onPress = jest.fn();
       const multi = {
@@ -120,7 +120,7 @@ describe('MarketplaceListingCard', () => {
       );
 
       const first = getByLabelText(`${listing.title}, photo 1 of 2`);
-      expect(first.props.resizeMode).toBe('contain');
+      expect(first.props.resizeMode).toBe('cover');
       expect(StyleSheet.flatten(first.props.style)).toMatchObject({
         height: '100%',
         width: '100%',

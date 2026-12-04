@@ -19,6 +19,7 @@ import { Colors } from '../../../constants/colors';
 import { getTabBarContentClearance } from '../../../constants/tabBar';
 import { Fonts, Typography } from '../../../constants/typography';
 import type { ImageUploadProgress } from '../../../lib/db';
+import { formatPrice } from '../../../lib/formatPrice';
 import { useCreateMarketplaceChat } from '../../chat';
 import { CreateListingForm } from '../components/CreateListingForm';
 import { ListingPhotoGallery } from '../components/ListingPhotoGallery';
@@ -46,8 +47,6 @@ type CategoryFilter = 'All' | MarketplaceCategory;
 type SortMode = 'Recommended' | 'Price: low to high';
 const CATEGORIES: CategoryFilter[] = ['All', ...MARKETPLACE_CATEGORIES];
 const SORT_MODES: SortMode[] = ['Recommended', 'Price: low to high'];
-
-const formatPrice = (price: number) => `$${price}`;
 
 export function MarketplaceScreen() {
   const router = useRouter();

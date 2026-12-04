@@ -20,6 +20,10 @@ import type {
 } from '../types';
 import { HomeScreen } from './HomeScreen';
 
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual<{ default: object }>('react-native-safe-area-context/jest/mock').default,
+);
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock('../dashboard.hooks', () => ({ useHomeDashboard: jest.fn() }));

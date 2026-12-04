@@ -5,15 +5,15 @@ import {
   initialWindowMetrics,
 } from 'react-native-safe-area-context';
 
-import { Colors, Radius } from '../../../constants/colors';
-import { Typography } from '../../../constants/typography';
+import { Colors, Radius } from '../constants/colors';
+import { Typography } from '../constants/typography';
 
-type ChatMediaViewerProps = {
+type PhotoViewerProps = {
   onClose: () => void;
   url: string | null;
 };
 
-export function ChatMediaViewer({ onClose, url }: ChatMediaViewerProps) {
+export function PhotoViewer({ onClose, url }: PhotoViewerProps) {
   return (
     <Modal animationType="fade" onRequestClose={onClose} transparent visible={url !== null}>
       {/* A Modal renders outside the app's SafeAreaProvider, so without its own provider

@@ -46,7 +46,7 @@ export function ListingCardPhotos({ images, onPress, title, variant }: ListingCa
         {image ? (
           <Image
             accessibilityLabel={`${title}, photo ${index + 1} of ${images.length}`}
-            resizeMode="contain"
+            resizeMode="cover"
             source={{ uri: image }}
             style={styles.image}
           />
@@ -90,8 +90,10 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.border,
     width: '100%',
   },
-  gridFrame: { height: 132 },
-  trendingFrame: { height: 76 },
+  // Square, filled thumbnails (like other marketplaces) so every card lines up. The
+  // whole, uncropped photo is one tap away in the listing's full-screen viewer.
+  gridFrame: { aspectRatio: 1 },
+  trendingFrame: { aspectRatio: 1 },
   photoButton: {
     alignItems: 'center',
     flex: 1,

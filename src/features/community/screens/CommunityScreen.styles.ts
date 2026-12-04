@@ -99,17 +99,12 @@ export const styles = StyleSheet.create({
     paddingBottom: 16,
     paddingHorizontal: 16,
   },
-  agendaHeader: {
-    paddingBottom: 8,
-    paddingHorizontal: 16,
-  },
   agendaTitle: {
     ...Typography.sectionEyebrow,
     color: Colors.textDim,
   },
   eventsList: {
     gap: 16,
-    paddingBottom: 100,
     paddingHorizontal: 16,
   },
   loadingState: {

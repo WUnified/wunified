@@ -27,12 +27,20 @@ from event start dates.
 
 The filter sheet combines case-insensitive location matching with a date range
 mode (any date, upcoming, or past) based on `location` and `start_time`. These
-filters apply to the currently loaded list and preserve the existing chronological
-sort; the screen does not currently paginate events.
+filters apply to the currently loaded list; the screen does not currently paginate
+events.
+
+The list is split by `splitUpcomingAndPast` (`eventFilters.ts`): **Upcoming events**
+soonest first, then **Past events** most recent first. An event that has started but
+not ended (per `end_time`, or `start_time` when there is none) counts as upcoming.
 
 The create form uses the required `title`, `description`, `location`, and
-`start_time` columns and the optional `end_time`. Date/time fields are entered as
-local `YYYY-MM-DD` and 24-hour `HH:MM` values and converted to ISO timestamps.
+`start_time` columns and the optional `end_time`. Dates and times are picked with
+`src/components/DateTimeField` (`@react-native-community/datetimepicker`): the
+system dialog on Android, a wheel in a bottom sheet with Done on iOS, and the
+browser's own date/time inputs on web (`DateTimeField.web.tsx`). The form still
+stores local `YYYY-MM-DD` and 24-hour `HH:MM` text and converts it to ISO
+timestamps, so validation doesn't depend on the platform picker.
 Created events are standalone (`club_id` is null); the optional club relationship
 is not exposed because this screen does not offer a club-membership picker. The
 repository derives `created_by` from the authenticated Supabase user, and event

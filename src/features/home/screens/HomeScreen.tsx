@@ -10,10 +10,11 @@ import {
   View,
 } from 'react-native';
 import type { ImageSourcePropType } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton } from '../../../components/IconButton';
 import { Colors } from '../../../constants/colors';
+import { getTabBarContentClearance } from '../../../constants/tabBar';
 import { useSession } from '../../auth';
 import { CommunityBoardPostCard } from '../components/CommunityBoardPostCard';
 import { CreateCommunityPostModal } from '../components/CreateCommunityPostModal';
@@ -29,6 +30,7 @@ const bellIcon = require('../../../../assets/bell.png') as ImageSourcePropType;
 const wunifiedLogo = require('../../../../assets/wunified-logo.png') as ImageSourcePropType;
 
 export function HomeScreen() {
+  const insets = useSafeAreaInsets();
   const { posts, loading, loadingMore, hasMore, error, reload, loadMore } = useCommunityPosts();
   const createPost = useCreateCommunityPost();
   const { session } = useSession();
@@ -137,7 +139,10 @@ export function HomeScreen() {
 
       <FlatList
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.feedContent}
+        contentContainerStyle={[
+          styles.feedContent,
+          { paddingBottom: getTabBarContentClearance(insets.bottom) },
+        ]}
         data={visiblePosts}
         keyExtractor={(post) => post.id}
         onEndReached={() => {
