@@ -1,4 +1,4 @@
-import { describe, expect, it, jest } from '@jest/globals';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -53,11 +53,19 @@ function renderMarketplaceScreen() {
 }
 
 describe('MarketplaceScreen', () => {
+  // Call counts are asserted below, so each test starts from zero.
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
   it('synchronizes favorite state between recent and grid cards without opening the listing', async () => {
     jest.mocked(loadListings).mockResolvedValue([listing]);
-    const { getAllByLabelText, queryByText } = renderMarketplaceScreen();
+    const { getAllByLabelText, getByRole, queryByText } = renderMarketplaceScreen();
 
-    await waitFor(() => expect(getAllByLabelText('Add to favorites')).toHaveLength(2));
+    // Choosing a category shows the full grid, so the listing is in both rows.
+    await waitFor(() => expect(getAllByLabelText('Add to favorites')).toHaveLength(1));
+    fireEvent.press(getByRole('button', { name: 'General' }));
+    expect(getAllByLabelText('Add to favorites')).toHaveLength(2);
     fireEvent.press(getAllByLabelText('Add to favorites')[0]);
     expect(getAllByLabelText('Remove from favorites')).toHaveLength(2);
     expect(queryByText('A working desk lamp.')).toBeNull();
@@ -67,11 +75,28 @@ describe('MarketplaceScreen', () => {
     expect(queryByText('A working desk lamp.')).toBeTruthy();
   });
 
+  it('does not repeat Recently listed items in the grid while just browsing', async () => {
+    const listings = ['a', 'b', 'c', 'd', 'e'].map((id, index) => ({
+      ...listing,
+      id,
+      title: `Item ${id}`,
+      createdAt: `2026-10-0${index + 1}T10:00:00.000Z`,
+    }));
+    jest.mocked(loadListings).mockResolvedValue(listings);
+    const { getAllByLabelText, getByText } = renderMarketplaceScreen();
+
+    await waitFor(() => expect(getByText('More listings')).toBeTruthy());
+    for (const id of ['a', 'b', 'c', 'd', 'e']) {
+      expect(getAllByLabelText(`View Item ${id}`)).toHaveLength(1);
+    }
+  });
+
   it('lists favorited listings in the Saved dropdown and opens their details', async () => {
     jest.mocked(loadListings).mockResolvedValue([listing]);
     const { getAllByLabelText, getByLabelText, getByText, queryByText } = renderMarketplaceScreen();
 
-    await waitFor(() => expect(getAllByLabelText('Add to favorites')).toHaveLength(2));
+    // While browsing, the grid skips what Recently listed already shows, so one card.
+    await waitFor(() => expect(getAllByLabelText('Add to favorites')).toHaveLength(1));
     fireEvent.press(getByLabelText('Saved listings'));
     expect(getByText(/No saved listings yet/)).toBeTruthy();
     fireEvent.press(getByLabelText('Saved listings'));
@@ -79,8 +104,8 @@ describe('MarketplaceScreen', () => {
 
     fireEvent.press(getAllByLabelText('Add to favorites')[0]);
     fireEvent.press(getByLabelText('Saved listings'));
-    expect(getAllByLabelText('View Desk lamp')).toHaveLength(3);
-    fireEvent.press(getAllByLabelText('View Desk lamp')[2]);
+    expect(getAllByLabelText('View Desk lamp')).toHaveLength(2);
+    fireEvent.press(getAllByLabelText('View Desk lamp')[1]);
     expect(queryByText('Saved')).toBeNull();
     expect(queryByText('A working desk lamp.')).toBeTruthy();
   });

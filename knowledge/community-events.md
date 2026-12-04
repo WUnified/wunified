@@ -30,6 +30,10 @@ mode (any date, upcoming, or past) based on `location` and `start_time`. These
 filters apply to the currently loaded list; the screen does not currently paginate
 events.
 
+The calendar (`CommunityEventsCalendar`) starts collapsed to the selected day's week,
+so events, not a month grid, fill the first screen. **Show month** expands it; while
+collapsed the arrows step a week at a time.
+
 The list is split by `splitUpcomingAndPast` (`eventFilters.ts`): **Upcoming events**
 soonest first, then **Past events** most recent first. An event that has started but
 not ended (per `end_time`, or `start_time` when there is none) counts as upcoming.

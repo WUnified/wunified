@@ -118,6 +118,14 @@ export function MarketplaceScreen() {
   const recentlyListed = [...matchingListings]
     .sort((first, second) => second.createdAt.localeCompare(first.createdAt))
     .slice(0, 3);
+  // While just browsing, the grid skips what the Recently listed row already shows, so
+  // the first screen never repeats an item. Searching, filtering or sorting shows the
+  // full result set, because there the grid is the answer.
+  const isBrowsing = !isSearching && activeCategory === 'All' && sortMode === 'Recommended';
+  const recentIds = new Set(recentlyListed.map((listing) => listing.id));
+  const gridListings = isBrowsing
+    ? visibleListings.filter((listing) => !recentIds.has(listing.id))
+    : visibleListings;
 
   const toggleFavorite = (listingId: string) => {
     setFavoriteIds((currentIds) =>
@@ -323,12 +331,14 @@ export function MarketplaceScreen() {
             </ScrollView>
 
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>All listings</Text>
+              <Text style={styles.sectionTitle}>
+                {isBrowsing ? 'More listings' : 'All listings'}
+              </Text>
               <Text style={styles.sectionAside}>{visibleListings.length} listings</Text>
             </View>
 
             <View style={styles.listingGrid}>
-              {visibleListings.map((listing) => (
+              {gridListings.map((listing) => (
                 //TODO: refactor so that the entire catalog is NOT loaded and mounted into scroll view
                 <MarketplaceListingCard
                   isFavorite={favoriteIds.includes(listing.id)}
