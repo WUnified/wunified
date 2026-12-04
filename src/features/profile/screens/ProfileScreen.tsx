@@ -6,6 +6,7 @@ import { useSignOut } from '../../auth';
 import { getAvatarUrl } from '../api';
 import { useAvatarUpload, useCurrentProfile, useProfileMutation } from '../hooks';
 import type { ProfileRecord } from '../types';
+import { DataExportButton } from './DataExportButton';
 import { DeleteAccountSection } from './DeleteAccountSection';
 import { styles } from './ProfileScreen.styles';
 import { ProfileDisplaySection, ProfileEditSection } from './ProfileScreenSections';
@@ -152,6 +153,7 @@ export function ProfileScreen() {
       accountActions={
         <>
           {signOutButton}
+          <DataExportButton />
           <DeleteAccountSection />
         </>
       }

@@ -66,6 +66,11 @@ export {
 } from './club_shared';
 export { deleteCurrentAccount, type OwnedFiles } from './account';
 export {
+  DATA_EXPORT_VERSION,
+  exportCurrentUserData,
+  type PersonalDataExport,
+} from './accountExport';
+export {
   fetchCurrentUserProfile,
   fetchProfileByUserId,
   updateCurrentUserProfile,
