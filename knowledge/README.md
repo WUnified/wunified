@@ -29,6 +29,7 @@ makes a doc here wrong, fix the doc in the same PR.
 | [marketplace-ranking.md](marketplace-ranking.md) | How the Marketplace "Recommended" sort scores and orders listings. |
 | [marketplace-search.md](marketplace-search.md) | How Marketplace search matches, grades, and orders listings. |
 | [marketplace-price-suggestion.md](marketplace-price-suggestion.md) | How new listings get a suggested price from comparable listings. |
+| [home-dashboard.md](home-dashboard.md) | Where Home's notifications, events and clubs, board comment counts, and Profile stats come from. |
 | [listing-moderation.md](listing-moderation.md) | Listing reports, admin decisions, visibility, and limitations. |
 | [content-moderation.md](content-moderation.md) | Board and private-message reports, evidence retention, and admin access. |
 | [user-moderation.md](user-moderation.md) | User write restrictions and cross-content moderation history. |
@@ -44,6 +45,7 @@ makes a doc here wrong, fix the doc in the same PR.
 | [auth-session-management.md](auth-session-management.md) | Supabase Auth init, session access, explicit error handling. |
 | [error-handling-patterns.md](error-handling-patterns.md) | Error classification and layer-by-layer handling. |
 | [clubs.md](clubs.md) | Club data access, join-request lifecycle, ownership triggers. |
+| [backups.md](backups.md) | Nightly encrypted database backups, restoring, and the restore drill. |
 
 ## Outside this folder
 

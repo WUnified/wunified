@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ListingCardPhotos } from './ListingCardPhotos';
 import { Colors } from '../../../constants/colors';
 import { Fonts, Typography } from '../../../constants/typography';
+import { formatPrice } from '../../../lib/formatPrice';
 
 export interface MarketplaceCardListing {
   id: string;
@@ -23,8 +24,6 @@ interface MarketplaceListingCardBaseProps {
 type MarketplaceListingCardProps = MarketplaceListingCardBaseProps & {
   variant: 'grid' | 'trending';
 };
-
-const formatPrice = (price: number) => `$${price}`;
 
 export function MarketplaceListingCard(props: MarketplaceListingCardProps) {
   const { listing, onPress } = props;

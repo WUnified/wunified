@@ -67,8 +67,10 @@ make a best-effort delete of the previous object.
   feature layers are ready.
 - Marketplace listing editing is not currently implemented; creating listings supports
   adding and removing up to five photos before publishing.
-- Marketplace cards and listing details contain each stored photo in a fixed-size area
-  without cropping it.
+- Marketplace cards show square, filled thumbnails (cropped to fit, like other
+  marketplaces). The listing detail shows each whole photo, and tapping it opens the
+  shared full-screen `PhotoViewer` (`src/components/`), so students can always see the
+  uncropped photo. (Changed 2026-12-03; cards previously letterboxed every photo.)
   Their photo arrows also allow navigation without swiping; the recently-listed row can
   be scrolled from the card details or by swiping beyond the first or last photo.
   The shared image picker may crop an image before upload, so cards preserve the stored

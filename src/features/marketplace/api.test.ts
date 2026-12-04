@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
-import { archiveListing, createListing, loadListings } from './api';
+import { archiveListing, createListing, loadListings, loadMyListings } from './api';
 import type { CreateMarketplaceListingInput } from './types';
 import { listingsRepository, storageRepository } from '../../lib/db';
 import type { ListingDto } from '../../lib/db';
@@ -52,6 +52,23 @@ describe('marketplace API contracts', () => {
       .mockResolvedValue([{ ...listing, status: 'deleted' }]);
 
     await expect(loadListings()).rejects.toThrow('Unsupported marketplace status');
+  });
+
+  it("loads the seller's own listings, sold ones included", async () => {
+    const sold = { ...listing, id: 'listing-2', status: 'sold' };
+    jest.spyOn(listingsRepository, 'listMine').mockResolvedValue([listing, sold]);
+
+    await expect(loadMyListings()).resolves.toEqual([listing, sold]);
+  });
+
+  it('names the operation when loading your listings fails', async () => {
+    jest
+      .spyOn(listingsRepository, 'listMine')
+      .mockRejectedValue(new Error('You must be signed in to see your listings.'));
+
+    await expect(loadMyListings()).rejects.toThrow(
+      'Failed to load your listings: You must be signed in to see your listings.',
+    );
   });
 
   it('passes supported create values through and returns the created DTO', async () => {

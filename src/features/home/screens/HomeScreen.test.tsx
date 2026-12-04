@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { Alert } from 'react-native';
 import type { AlertButton } from 'react-native';
 
+import { useHomeDashboard } from '../dashboard.hooks';
 import {
   useCommunityComments,
   useCommunityPosts,
@@ -19,6 +20,13 @@ import type {
 } from '../types';
 import { HomeScreen } from './HomeScreen';
 
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual<{ default: object }>('react-native-safe-area-context/jest/mock').default,
+);
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('../dashboard.hooks', () => ({ useHomeDashboard: jest.fn() }));
 jest.mock('../hooks', () => ({
   useCommunityComments: jest.fn(),
   useCommunityPosts: jest.fn(),
@@ -27,6 +35,41 @@ jest.mock('../hooks', () => ({
   useDeleteCommunityComment: jest.fn(),
   useDeleteCommunityPost: jest.fn(),
 }));
+
+const dashboard = {
+  notifications: [
+    {
+      id: 'chat-1',
+      target: { kind: 'chat' as const, chatId: 'chat-1' },
+      title: '2 new messages from Kevin Tran',
+      detail: 'Kickoff is at the John Bardo Center',
+      timeLabel: '5m ago',
+      unread: true,
+    },
+  ],
+  events: [
+    {
+      id: 'event-1',
+      title: 'Senior Countdown Social',
+      dateLabel: 'DEC 10',
+      timeLabel: '6:00 PM',
+      location: 'Rhatigan Student Center',
+      attendeeLabel: 'Open to everyone',
+    },
+  ],
+  clubs: [
+    {
+      id: 'membership-1',
+      organization: 'ACM at WSU',
+      activity: 'Member',
+      timeLabel: 'Joined Nov 2026',
+      initials: 'AA',
+    },
+  ],
+  loading: false,
+  error: null,
+  reload: jest.fn(() => Promise.resolve()),
+};
 
 let mockSignedInUserId = 'user-1';
 jest.mock('../../auth', () => ({
@@ -50,6 +93,7 @@ const post: CommunityPost = {
   images: [],
   createdAt: '2026-10-01T12:00:00.000Z',
   updatedAt: '2026-10-01T12:00:00.000Z',
+  commentCount: 0,
   author: {
     userId: 'user-1',
     username: 'shockers',
@@ -62,6 +106,7 @@ const post: CommunityPost = {
 describe('HomeScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.mocked(useHomeDashboard).mockReturnValue(dashboard);
     mockSignedInUserId = 'user-1';
     jest.mocked(useDeleteCommunityPost).mockReturnValue({
       saving: false,
@@ -118,18 +163,50 @@ describe('HomeScreen', () => {
     expect(screen.getByText('Shocker Student')).toBeTruthy();
   });
 
-  it('renders dashboard previews and opens the notification list', () => {
+  it('renders the real dashboard sections and opens the notification list', () => {
     render(<HomeScreen />);
 
     expect(screen.getByText('Notifications')).toBeTruthy();
     expect(screen.getByText('Upcoming events')).toBeTruthy();
-    expect(screen.getByText('Shockers Fall Social')).toBeTruthy();
-    expect(screen.getByText('Organization activity')).toBeTruthy();
-    expect(screen.getByText('Campus Garden Club')).toBeTruthy();
+    expect(screen.getByText('Senior Countdown Social')).toBeTruthy();
+    expect(screen.getByText('Your clubs')).toBeTruthy();
+    expect(screen.getByText('ACM at WSU')).toBeTruthy();
 
     fireEvent.press(screen.getByRole('button', { name: 'Open notifications' }));
-    expect(screen.getAllByText('Your RSVP is confirmed')).toHaveLength(2);
-    expect(screen.getByText('New from Campus Garden Club')).toBeTruthy();
+    expect(screen.getAllByText('2 new messages from Kevin Tran')).toHaveLength(2);
+  });
+
+  it('opens the chat behind a message notification', () => {
+    render(<HomeScreen />);
+
+    fireEvent.press(screen.getByRole('button', { name: '2 new messages from Kevin Tran' }));
+
+    expect(mockPush.mock.calls).toEqual([
+      [{ pathname: '/conversation/[chatId]', params: { chatId: 'chat-1' } }],
+    ]);
+  });
+
+  it('shows an empty, caught-up Home without a notification dot', () => {
+    jest
+      .mocked(useHomeDashboard)
+      .mockReturnValue({ ...dashboard, notifications: [], events: [], clubs: [] });
+    render(<HomeScreen />);
+
+    expect(screen.getByText('You’re all caught up.')).toBeTruthy();
+    expect(screen.getByText('No upcoming events yet.')).toBeTruthy();
+    expect(screen.getByText('You haven’t joined any clubs yet.')).toBeTruthy();
+  });
+
+  it('tells the student when part of Home failed to load', () => {
+    jest.mocked(useHomeDashboard).mockReturnValue({
+      ...dashboard,
+      error: "Some of Home couldn't load. Pull down to try again.",
+    });
+    render(<HomeScreen />);
+
+    expect(screen.getByRole('alert').props.children).toBe(
+      "Some of Home couldn't load. Pull down to try again.",
+    );
   });
 
   it('shows loading and empty states without inventing board content', () => {

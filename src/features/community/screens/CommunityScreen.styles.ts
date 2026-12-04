@@ -99,17 +99,13 @@ export const styles = StyleSheet.create({
     paddingBottom: 16,
     paddingHorizontal: 16,
   },
-  agendaHeader: {
-    paddingBottom: 8,
-    paddingHorizontal: 16,
-  },
+  // Matches the section headings on Home and Marketplace.
   agendaTitle: {
-    ...Typography.sectionEyebrow,
-    color: Colors.textDim,
+    ...Typography.sectionTitle,
+    color: Colors.text,
   },
   eventsList: {
     gap: 16,
-    paddingBottom: 100,
     paddingHorizontal: 16,
   },
   loadingState: {

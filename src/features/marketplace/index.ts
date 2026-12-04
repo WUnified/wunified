@@ -3,6 +3,7 @@
 export { MarketplaceListingCard } from './components/MarketplaceListingCard';
 export type { MarketplaceCardListing } from './components/MarketplaceListingCard';
 export { MarketplaceScreen } from './screens/MarketplaceScreen';
+export { MyListingsScreen } from './screens/MyListingsScreen';
 export { useCreateMarketplaceListing, useMarketplaceListings } from './hooks';
 export type {
   CreateMarketplaceListingInput,

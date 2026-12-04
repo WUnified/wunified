@@ -41,6 +41,15 @@ function getCalendarDays(month: Date) {
   );
 }
 
+// The Sunday-to-Saturday week containing the date, for the collapsed calendar.
+export function getWeekDays(date: Date) {
+  const sunday = new Date(date.getFullYear(), date.getMonth(), date.getDate() - date.getDay());
+  return Array.from(
+    { length: 7 },
+    (_, index) => new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + index),
+  );
+}
+
 function isSameDate(first: Date, second: Date) {
   return (
     first.getFullYear() === second.getFullYear() &&
@@ -64,7 +73,23 @@ export function CommunityEventsCalendar({
   const [visibleMonth, setVisibleMonth] = useState(
     () => new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1),
   );
-  const calendarDays = useMemo(() => getCalendarDays(visibleMonth), [visibleMonth]);
+  // Collapsed by default so events, not a month grid, fill the first screen.
+  const [expanded, setExpanded] = useState(false);
+  const calendarDays = useMemo(
+    () => (expanded ? getCalendarDays(visibleMonth) : getWeekDays(selectedDate)),
+    [expanded, visibleMonth, selectedDate],
+  );
+  const headerMonth = expanded ? visibleMonth : selectedDate;
+
+  function changeWeek(offset: number) {
+    selectDate(
+      new Date(
+        selectedDate.getFullYear(),
+        selectedDate.getMonth(),
+        selectedDate.getDate() + offset * 7,
+      ),
+    );
+  }
 
   function changeMonth(offset: number) {
     const nextMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + offset, 1);
@@ -89,26 +114,34 @@ export function CommunityEventsCalendar({
     <View style={styles.card}>
       <View style={styles.monthHeader}>
         <Text style={styles.monthTitle}>
-          {MONTH_NAMES[visibleMonth.getMonth()]} {visibleMonth.getFullYear()}
+          {MONTH_NAMES[headerMonth.getMonth()]} {headerMonth.getFullYear()}
         </Text>
         <View style={styles.navigation}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded }}
+            hitSlop={8}
+            onPress={() => setExpanded((current) => !current)}
+          >
+            <Text style={styles.toggleLabel}>{expanded ? 'Show week' : 'Show month'}</Text>
+          </Pressable>
           <IconButton
-            accessibilityLabel="Previous month"
+            accessibilityLabel={expanded ? 'Previous month' : 'Previous week'}
             buttonStyle={styles.navigationButton}
             iconSource={
               require('../../../../assets/community/chevron-left.png') as ImageSourcePropType
             }
             iconStyle={styles.navigationIcon}
-            onPress={() => changeMonth(-1)}
+            onPress={() => (expanded ? changeMonth(-1) : changeWeek(-1))}
           />
           <IconButton
-            accessibilityLabel="Next month"
+            accessibilityLabel={expanded ? 'Next month' : 'Next week'}
             buttonStyle={styles.navigationButton}
             iconSource={
               require('../../../../assets/community/chevron-right.png') as ImageSourcePropType
             }
             iconStyle={styles.navigationIcon}
-            onPress={() => changeMonth(1)}
+            onPress={() => (expanded ? changeMonth(1) : changeWeek(1))}
           />
         </View>
       </View>
@@ -122,7 +155,8 @@ export function CommunityEventsCalendar({
       <View style={styles.days}>
         {calendarDays.map((date) => {
           const isSelected = isSameDate(date, selectedDate);
-          const isCurrentMonth = date.getMonth() === visibleMonth.getMonth();
+          // A week can span two months; only the month grid dims days outside its month.
+          const isCurrentMonth = !expanded || date.getMonth() === visibleMonth.getMonth();
           const accessibilityDate = `${MONTH_NAMES[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
 
           return (

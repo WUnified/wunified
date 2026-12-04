@@ -78,3 +78,11 @@ description and its seller already appears higher up.
 3. **Value signal:** compare price with the category median, capped so a $1 listing
    cannot dominate. Verified seller was also considered for v1 and left out.
 4. **Move scoring to Postgres** (a view or RPC) once listings outgrow loading them all.
+
+## Recently listed vs. the grid
+
+While just browsing (no search, category "All", Recommended sort), the grid is titled
+**More listings** and skips the three items already in the **Recently listed** row, so
+the first screen never repeats an item. Searching, choosing a category, or sorting by
+price shows the full result set as **All listings**, because there the grid is the
+answer. The listing count always covers every match.

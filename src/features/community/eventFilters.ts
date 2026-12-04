@@ -32,3 +32,23 @@ export function filterCommunityEvents(
     return matchesLocation && matchesDate;
   });
 }
+
+// Upcoming first (soonest at the top), then past (most recent first). An event that has
+// started but not ended still counts as upcoming, since students can still go.
+export function splitUpcomingAndPast(
+  events: CommunityEvent[],
+  now = new Date(),
+): { upcoming: CommunityEvent[]; past: CommunityEvent[] } {
+  const currentTime = now.getTime();
+  const isOver = (event: CommunityEvent) =>
+    new Date(event.endTime ?? event.startTime).getTime() < currentTime;
+
+  return {
+    upcoming: events
+      .filter((event) => !isOver(event))
+      .sort((first, second) => first.startTime.localeCompare(second.startTime)),
+    past: events
+      .filter(isOver)
+      .sort((first, second) => second.startTime.localeCompare(first.startTime)),
+  };
+}

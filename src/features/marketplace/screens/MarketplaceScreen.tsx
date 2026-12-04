@@ -2,7 +2,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   Pressable,
   RefreshControl,
@@ -20,11 +19,13 @@ import { Colors } from '../../../constants/colors';
 import { getTabBarContentClearance } from '../../../constants/tabBar';
 import { Fonts, Typography } from '../../../constants/typography';
 import type { ImageUploadProgress } from '../../../lib/db';
+import { formatPrice } from '../../../lib/formatPrice';
 import { useCreateMarketplaceChat } from '../../chat';
 import { CreateListingForm } from '../components/CreateListingForm';
 import { ListingPhotoGallery } from '../components/ListingPhotoGallery';
 import { MarketplaceListingCard } from '../components/MarketplaceListingCard';
 import { PriceRangeFilter } from '../components/PriceRangeFilter';
+import { SavedListingsDropdown } from '../components/SavedListingsDropdown';
 import { useCreateMarketplaceListing, useMarketplaceListings } from '../hooks';
 import {
   getMarketplaceCategoryLabel,
@@ -47,8 +48,6 @@ type SortMode = 'Recommended' | 'Price: low to high';
 const CATEGORIES: CategoryFilter[] = ['All', ...MARKETPLACE_CATEGORIES];
 const SORT_MODES: SortMode[] = ['Recommended', 'Price: low to high'];
 
-const formatPrice = (price: number) => `$${price}`;
-
 export function MarketplaceScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -65,6 +64,7 @@ export function MarketplaceScreen() {
   const [sortMode, setSortMode] = useState<SortMode>('Recommended');
   const [priceRange, setPriceRange] = useState<PriceRange>(NO_PRICE_RANGE);
   const [isSortOpen, setIsSortOpen] = useState(false);
+  const [isSavedOpen, setIsSavedOpen] = useState(false);
   const [isCreateListingOpen, setIsCreateListingOpen] = useState(false);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [tappedListing, setTappedListing] = useState<MarketplaceListing | null>(null);
@@ -118,6 +118,14 @@ export function MarketplaceScreen() {
   const recentlyListed = [...matchingListings]
     .sort((first, second) => second.createdAt.localeCompare(first.createdAt))
     .slice(0, 3);
+  // While just browsing, the grid skips what the Recently listed row already shows, so
+  // the first screen never repeats an item. Searching, filtering or sorting shows the
+  // full result set, because there the grid is the answer.
+  const isBrowsing = !isSearching && activeCategory === 'All' && sortMode === 'Recommended';
+  const recentIds = new Set(recentlyListed.map((listing) => listing.id));
+  const gridListings = isBrowsing
+    ? visibleListings.filter((listing) => !recentIds.has(listing.id))
+    : visibleListings;
 
   const toggleFavorite = (listingId: string) => {
     setFavoriteIds((currentIds) =>
@@ -138,10 +146,6 @@ export function MarketplaceScreen() {
     }
   };
 
-  const openBasketNotice = () => {
-    Alert.alert('Shopping basket', 'Your basket is empty.');
-  };
-
   const handleCreateListing = async (
     input: CreateMarketplaceListingInput,
     onImageUploadProgress?: (progress: ImageUploadProgress) => void,
@@ -154,6 +158,15 @@ export function MarketplaceScreen() {
     await reload();
     setIsCreateListingOpen(false);
     return true;
+  };
+
+  // Favorites live only in this screen's state (nothing persists them), so Saved
+  // lists those favorites that are among the loaded listings.
+  const savedListings = listings.filter((listing) => favoriteIds.includes(listing.id));
+
+  const openSavedListing = (listingId: string) => {
+    setIsSavedOpen(false);
+    setSelectedListing(listings.find((listing) => listing.id === listingId) ?? null);
   };
 
   return (
@@ -199,9 +212,20 @@ export function MarketplaceScreen() {
             />
           </View>
 
+          {/* Its own button, so the header's last button stays free for My listings. */}
+          <Pressable
+            accessibilityLabel="Saved listings"
+            accessibilityRole="button"
+            accessibilityState={{ expanded: isSavedOpen }}
+            onPress={() => setIsSavedOpen((isOpen) => !isOpen)}
+            style={({ pressed }) => [styles.savedButton, pressed && styles.savedButtonPressed]}
+          >
+            <Text style={styles.savedIcon}>{favoriteIds.length > 0 ? '♥' : '♡'}</Text>
+          </Pressable>
+
           <IconButton
-            accessibilityLabel="Shopping basket"
-            onPress={openBasketNotice}
+            accessibilityLabel="My listings"
+            onPress={() => router.push('/listings/mine')}
             iconSource={
               require('../../../../assets/shopping-basket-icon.png') as ImageSourcePropType
             }
@@ -307,12 +331,14 @@ export function MarketplaceScreen() {
             </ScrollView>
 
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>All listings</Text>
+              <Text style={styles.sectionTitle}>
+                {isBrowsing ? 'More listings' : 'All listings'}
+              </Text>
               <Text style={styles.sectionAside}>{visibleListings.length} listings</Text>
             </View>
 
             <View style={styles.listingGrid}>
-              {visibleListings.map((listing) => (
+              {gridListings.map((listing) => (
                 //TODO: refactor so that the entire catalog is NOT loaded and mounted into scroll view
                 <MarketplaceListingCard
                   isFavorite={favoriteIds.includes(listing.id)}
@@ -327,6 +353,15 @@ export function MarketplaceScreen() {
           </>
         )}
       </ScrollView>
+
+      {isSavedOpen ? (
+        <SavedListingsDropdown
+          listings={savedListings.map(toMarketplaceCardListing)}
+          loading={loading}
+          onClose={() => setIsSavedOpen(false)}
+          onSelectListing={openSavedListing}
+        />
+      ) : null}
 
       <Modal
         animationType="fade"
@@ -454,6 +489,21 @@ export function MarketplaceScreen() {
 }
 
 const styles = StyleSheet.create({
+  // Same size as IconButton, with the listing cards' heart glyph.
+  savedButton: {
+    alignItems: 'center',
+    height: 44,
+    justifyContent: 'center',
+    width: 44,
+  },
+  savedButtonPressed: {
+    opacity: 0.8,
+  },
+  savedIcon: {
+    color: Colors.primary,
+    fontSize: 22,
+    lineHeight: 26,
+  },
   page: {
     flex: 1,
   },
