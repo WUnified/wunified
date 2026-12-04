@@ -1,11 +1,19 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { Redirect, Tabs } from 'expo-router';
 import { Image, StyleSheet } from 'react-native';
 import type { ImageSourcePropType } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { enableScreens } from 'react-native-screens';
 
-import { Colors, Radius } from '../../src/constants/colors';
+import { Colors, Radius, backgroundGradient } from '../../src/constants/colors';
 import { TAB_BAR_BOTTOM_OFFSET, TAB_BAR_HEIGHT } from '../../src/constants/tabBar';
 import { useSession } from '../../src/features/auth';
+
+// On web react-native-screens is off by default, so the tab navigator keeps every visited
+// tab stacked in the same absolute-fill area and relies on each scene being opaque to hide
+// the ones underneath. Our scenes are transparent (the gradient shows through), so inactive
+// tabs must be genuinely hidden (display: none), which only happens with screens enabled.
+enableScreens(true);
 
 const tabIcons = {
   home: require('../../assets/home.png') as ImageSourcePropType,
@@ -32,73 +40,80 @@ export default function TabsLayout() {
     return <Redirect href="/(auth)/login" />;
   }
 
+  // Scenes are transparent so the gradient behind the navigator shows through.
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarShowLabel: false,
-        tabBarActiveTintColor: Colors.primary,
-        tabBarInactiveTintColor: Colors.textDim,
-        tabBarStyle: {
-          backgroundColor: Colors.glass,
-          borderColor: Colors.border,
-          borderRadius: Radius.full,
-          borderTopWidth: StyleSheet.hairlineWidth,
-          bottom: insets.bottom + TAB_BAR_BOTTOM_OFFSET,
-          elevation: 8,
-          height: TAB_BAR_HEIGHT,
-          left: 16,
-          paddingBottom: 6,
-          paddingTop: 6,
-          position: 'absolute',
-          right: 16,
-          shadowColor: Colors.background,
-          shadowOffset: { height: 4, width: 0 },
-          shadowOpacity: 0.25,
-          shadowRadius: 12,
-        },
-      }}
-    >
-      <Tabs.Screen
-        name="home"
-        options={{
-          title: 'Home',
-          tabBarIcon: ({ focused }) => renderTabIcon(tabIcons.home, focused),
+    <LinearGradient colors={backgroundGradient} style={styles.gradient}>
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          sceneStyle: { backgroundColor: 'transparent' },
+          tabBarShowLabel: false,
+          tabBarActiveTintColor: Colors.primary,
+          tabBarInactiveTintColor: Colors.textDim,
+          tabBarStyle: {
+            backgroundColor: Colors.glass,
+            borderColor: Colors.border,
+            borderRadius: Radius.full,
+            borderTopWidth: StyleSheet.hairlineWidth,
+            bottom: insets.bottom + TAB_BAR_BOTTOM_OFFSET,
+            elevation: 8,
+            height: TAB_BAR_HEIGHT,
+            left: 16,
+            paddingBottom: 6,
+            paddingTop: 6,
+            position: 'absolute',
+            right: 16,
+            shadowColor: Colors.background,
+            shadowOffset: { height: 4, width: 0 },
+            shadowOpacity: 0.25,
+            shadowRadius: 12,
+          },
         }}
-      />
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Marketplace',
-          tabBarIcon: ({ focused }) => renderTabIcon(tabIcons.marketplace, focused),
-        }}
-      />
-      <Tabs.Screen
-        name="community"
-        options={{
-          title: 'Community',
-          tabBarIcon: ({ focused }) => renderTabIcon(tabIcons.community, focused),
-        }}
-      />
-      <Tabs.Screen
-        name="chat"
-        options={{
-          title: 'Chat',
-          tabBarIcon: ({ focused }) => renderTabIcon(tabIcons.chat, focused),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Profile',
-          tabBarIcon: ({ focused }) => renderTabIcon(tabIcons.profile, focused),
-        }}
-      />
-    </Tabs>
+      >
+        <Tabs.Screen
+          name="home"
+          options={{
+            title: 'Home',
+            tabBarIcon: ({ focused }) => renderTabIcon(tabIcons.home, focused),
+          }}
+        />
+        <Tabs.Screen
+          name="index"
+          options={{
+            title: 'Marketplace',
+            tabBarIcon: ({ focused }) => renderTabIcon(tabIcons.marketplace, focused),
+          }}
+        />
+        <Tabs.Screen
+          name="community"
+          options={{
+            title: 'Community',
+            tabBarIcon: ({ focused }) => renderTabIcon(tabIcons.community, focused),
+          }}
+        />
+        <Tabs.Screen
+          name="chat"
+          options={{
+            title: 'Chat',
+            tabBarIcon: ({ focused }) => renderTabIcon(tabIcons.chat, focused),
+          }}
+        />
+        <Tabs.Screen
+          name="profile"
+          options={{
+            title: 'Profile',
+            tabBarIcon: ({ focused }) => renderTabIcon(tabIcons.profile, focused),
+          }}
+        />
+      </Tabs>
+    </LinearGradient>
   );
 }
 
 const styles = StyleSheet.create({
+  gradient: {
+    flex: 1,
+  },
   tabIcon: {
     height: 22,
     width: 22,
