@@ -160,6 +160,49 @@ Terms of Use and Privacy Policy; the database records which version was accepted
 **Summary:** On phones the login session now lives in the Keychain/Keystore instead of a
 plain-text file; existing sessions move over on first launch without signing anyone out.
 
+## 2026-12-02 — Delete your own posts and comments (FUNC-15)
+
+**Prompt:** "We need to start working on getting this app finished… we have to turn it in tomorrow at midnight." Chose the core feature gaps; this slice lets authors delete their own Community Board posts and comments.
+
+**Files changed:**
+- [src/lib/db/board_posts.ts](../src/lib/db/board_posts.ts#L415-L459) — L415–459: `deletePost`, `deleteComment`, and an owner-scoped delete helper; `NOT_FOUND` error code
+- [src/lib/db/board_posts.int.test.ts](../src/lib/db/board_posts.int.test.ts#L108-L160) — L108–160: integration tests for own delete, cascade, other users denied, signed-out
+- [src/features/home/api.ts](../src/features/home/api.ts#L74-L99) — L74–99: delete functions with best-effort photo cleanup
+- [src/features/home/hooks.ts](../src/features/home/hooks.ts#L196-L203) — L196–203: `useDeleteCommunityPost`, `useDeleteCommunityComment`
+- [src/features/home/components/CommunityBoardPostCard.tsx](../src/features/home/components/CommunityBoardPostCard.tsx#L66-L96) — L66–96: confirm-then-delete for the author's post and comments
+- [src/features/home/screens/HomeScreen.tsx](../src/features/home/screens/HomeScreen.tsx#L36-L40) — L36–40: passes the signed-in user and hides deleted posts
+
+**Summary:** Authors can now delete what they posted, using RLS delete policies that already existed but had no code path. Covered by API, component, screen, and integration tests.
+## 2026-12-02 — Edit and delete your own events (FUNC-02)
+
+**Prompt:** "Continue with what I should work on next." Next core gap after FUNC-14 and FUNC-15: organizers editing and deleting the events they created.
+
+**Files changed:**
+- [src/lib/db/events.ts](../src/lib/db/events.ts#L160-L219) — L160–219: `updateEvent`, `deleteEvent` (owner-scoped, `NOT_FOUND`); `createdBy` added to `EventDto`
+- [src/lib/db/events.int.test.ts](../src/lib/db/events.int.test.ts#L68-L126) — L68–126: integration tests for edit, delete with RSVP cascade, other users denied, signed-out
+- [src/features/community/events.api.ts](../src/features/community/events.api.ts#L49-L69) — L49–69: `updateCommunityEvent`, `deleteCommunityEvent`
+- [src/features/community/eventForm.ts](../src/features/community/eventForm.ts#L96-L123) — L96–123: `toEventFormValues` prefills the form in local time
+- [src/features/community/eventEdits.hooks.ts](../src/features/community/eventEdits.hooks.ts#L1-L93) — L1–93: `useOrganizerEventActions`
+- [src/features/community/components/CommunityEventCard.tsx](../src/features/community/components/CommunityEventCard.tsx#L45-L68) — L45–68: Edit/Delete for the organizer
+- [src/features/community/components/CreateCommunityEventForm.tsx](../src/features/community/components/CreateCommunityEventForm.tsx#L11-L29) — L11–29: `mode="edit"` with initial values
+- [src/features/community/screens/CommunityScreen.tsx](../src/features/community/screens/CommunityScreen.tsx#L285-L305) — L285–305: edit modal and delete confirmation
+
+**Summary:** Organizers can now fix or cancel their events, using RLS policies that already existed. Covered by form, API, screen, and integration tests.
+## 2026-12-03 — Marketplace price range filter (FUNC-06)
+
+**Prompt:** "Continue." Last of the agreed core gaps: Senior Design I's FUNC-06 requires filtering listings by price range as well as keyword and category.
+
+**Files changed:**
+- [src/features/marketplace/priceFilter.ts](../src/features/marketplace/priceFilter.ts#L1-L45) — L1–45: parse, match, and label a price range (pure)
+- [src/features/marketplace/priceFilter.test.ts](../src/features/marketplace/priceFilter.test.ts#L1-L62) — L1–62: unit tests for parsing, bounds, and labels
+- [src/features/marketplace/components/PriceRangeFilter.tsx](../src/features/marketplace/components/PriceRangeFilter.tsx#L1-L90) — L1–90: min/max inputs with Apply and Clear
+- [src/features/marketplace/screens/MarketplaceScreen.tsx](../src/features/marketplace/screens/MarketplaceScreen.tsx#L101-L105) — L101–105: price applied with the category filter; L244–256 active-range chip; L363–369 filter in the sort sheet
+- [src/features/marketplace/screens/MarketplaceScreen.test.tsx](../src/features/marketplace/screens/MarketplaceScreen.test.tsx) — filter, clear, and invalid-range screen tests
+
+**Summary:** Buyers can narrow the marketplace to a price range, with a visible chip to clear it. Checked on the web build against seeded data.
+
+---
+
 ## 2026-11-05 — Playwright journeys on every PR
 
 **Prompt:** "Add a Playwright suite covering the critical journeys, running on every PR, as the honeycomb's top layer. Keep changed files to a minimum."

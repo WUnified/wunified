@@ -37,3 +37,17 @@ Created events are standalone (`club_id` is null); the optional club relationshi
 is not exposed because this screen does not offer a club-membership picker. The
 repository derives `created_by` from the authenticated Supabase user, and event
 insertion remains subject to the existing authenticated insert policy and RLS.
+
+## Organizer edit and delete
+
+An event's creator sees **Edit** and **Delete** on its card; nobody else does. `EventDto`
+carries `createdBy` for that check. `EventsRepository.updateEvent` / `deleteEvent` filter on
+`created_by = auth.uid()` on top of the `events_update_owner` / `events_delete_owner` RLS
+policies, and return `NOT_FOUND` when no owned row matches. Deleting an event removes its
+RSVPs through the `event_rsvps.event_id` cascade.
+
+Editing reuses `CreateCommunityEventForm` in `mode="edit"`, prefilled by `toEventFormValues`,
+which converts the stored UTC times back to the organizer's local date and time (the reverse
+of the create path). `useOrganizerEventActions` (`eventEdits.hooks.ts`) owns the edit/delete
+state and reloads the list afterwards, because a new start time can move the event on the
+calendar. Delete asks for confirmation first.
