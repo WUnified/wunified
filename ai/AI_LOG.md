@@ -50,6 +50,18 @@ single-line tweaks, and doc-only changes are not logged.
 - Barrel exports in chat, clubs, community; tests for each, including `profileSummary.int.test.ts` and a board comment-count integration test; docs: [../knowledge/home-dashboard.md](../knowledge/home-dashboard.md)
 
 **Summary:** Replaces the hard-coded Home sections, Profile zeros, and empty comment toggles with real data from existing tables.
+## 2026-12-03 — Unit coverage to 86% (SYS-08)
+
+**Prompt:** "yes continue while we wait" (raise unit coverage to the 85% SYS-08 target)
+
+**Files changed:**
+- [../src/features/chat/api.test.ts](../src/features/chat/api.test.ts) — every chat wrapper's pass-through and error context, plus photo-send cleanup
+- [../src/features/chat/screens/ConversationScreen.test.tsx](../src/features/chat/screens/ConversationScreen.test.tsx) — new: load, retry, send text/photos, send failure, back navigation
+- [../src/features/profile/screens/ProfileScreen.test.tsx](../src/features/profile/screens/ProfileScreen.test.tsx) — new: loading, errors, edit/save/cancel, photo change
+- [../src/features/clubs/api.test.ts](../src/features/clubs/api.test.ts) — remaining wrappers and the club image flow
+- [../knowledge/testing-strategy.md](../knowledge/testing-strategy.md) — records the SYS-08 target and result
+
+**Summary:** Tests only, no product code changed. Unit line coverage went from 78.1% to 86.0% (420 tests).
 
 ---
 
