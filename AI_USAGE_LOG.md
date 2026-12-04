@@ -107,8 +107,6 @@ Notes on the ledger:
   still have an AI_LOG prompt entry (for example the test-gap work in #81 and the
   signed-out auth errors in #76), so trailers undercount AI use; the prompt index in
   section 3 is the fuller record for those.
-- PR #81 was merged with a failing `api-integration` check on its final commit; the
-  failure was fixed by #82 the same day (CI run 162 on `main` passed).
 
 ## 3. Prompt index
 

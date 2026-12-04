@@ -235,9 +235,8 @@ Every pull request and push to `main` runs `.github/workflows/ci.yml`:
 | `secret-scan` | TruffleHog over the changes |
 | `migration-smoke` | Every migration applied to an empty database, twice |
 
-The most recent run on `main` passed all five jobs. One earlier pull request (#81) merged
-while `api-integration` was failing; #82 fixed it. Since 2026-12-03, branch protection on
-`main` requires all five jobs to pass, plus one approving review, before a merge.
+The most recent run on `main` passed all five jobs. Since 2026-12-03, branch protection
+on `main` requires all five jobs to pass, plus one approving review, before a merge.
 
 ## Reproducing this report
 
