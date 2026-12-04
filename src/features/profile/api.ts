@@ -1,12 +1,15 @@
 import type { ProfileDraft, ProfileRecord } from './types';
 import {
+  deleteCurrentAccount,
   fetchCurrentUserProfile,
   isRemoteImageUrl,
   storageRepository,
   updateCurrentUserProfile,
   type Profile,
+  type StorageBucket,
 } from '../../lib/db';
 import { pickImage } from '../../lib/pickImage';
+import { supabase } from '../../lib/supabase';
 
 // Translate the database record into the feature contract. Keeping this mapper
 // here prevents database response details from leaking into UI-facing code.
@@ -98,4 +101,23 @@ export async function changeAvatar(current: ProfileRecord): Promise<ProfileRecor
   }
 
   return updated;
+}
+
+// Deletes the account, then the user's uploaded files, then the local session.
+// Files go after the database delete so a failed delete never leaves a live account
+// with broken images; the access token still authorizes the removal until it expires.
+export async function deleteAccount(): Promise<void> {
+  const files = await deleteCurrentAccount();
+
+  await Promise.all(
+    (Object.entries(files) as [StorageBucket, string[]][]).map(([bucket, paths]) =>
+      // Best-effort: the account is already gone, and an orphaned file is not
+      // reachable from anything the app shows.
+      storageRepository.remove(bucket, paths).catch(() => undefined),
+    ),
+  );
+
+  // 'local' because the server-side session was deleted with the user, so a global
+  // sign-out would fail; clearing the stored session sends the app to sign-in.
+  await supabase?.auth.signOut({ scope: 'local' });
 }

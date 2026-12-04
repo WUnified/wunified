@@ -65,7 +65,6 @@ export const styles = StyleSheet.create({
   },
   container: {
     alignItems: 'center',
-    backgroundColor: Colors.background,
     flex: 1,
     gap: 20,
     justifyContent: 'center',
@@ -185,7 +184,6 @@ export const styles = StyleSheet.create({
     textAlign: 'center',
   },
   screen: {
-    backgroundColor: Colors.background,
     flex: 1,
   },
   scrollContent: {

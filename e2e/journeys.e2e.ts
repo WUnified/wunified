@@ -23,6 +23,9 @@ async function signUp(page: Page): Promise<void> {
   await page.getByPlaceholder('Username').fill(`e2e_${suffix}`);
   await page.getByPlaceholder('Email').locator('visible=true').fill(`e2e-${suffix}@example.test`);
   await page.getByPlaceholder('Password').locator('visible=true').fill(PASSWORD);
+  await page
+    .getByRole('checkbox', { name: 'I agree to the Terms of Use and Privacy Policy' })
+    .click();
   await page.getByText('Create account', { exact: true }).locator('visible=true').last().click();
 }
 
