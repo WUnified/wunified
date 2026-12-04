@@ -8,6 +8,9 @@ import { EMPTY_EVENT_FORM, toCreateEventInput, validateEventForm } from '../even
 import type { EventFormErrors, EventFormValues } from '../eventForm';
 
 interface CreateCommunityEventFormProps {
+  /** 'edit' prefills the form from `initialValues` and relabels it for saving changes. */
+  mode?: 'create' | 'edit';
+  initialValues?: EventFormValues;
   saving: boolean;
   error: string | null;
   onCancel: () => void;
@@ -15,12 +18,15 @@ interface CreateCommunityEventFormProps {
 }
 
 export function CreateCommunityEventForm({
+  mode = 'create',
+  initialValues = EMPTY_EVENT_FORM,
   saving,
   error,
   onCancel,
   onSubmit,
 }: CreateCommunityEventFormProps) {
-  const [values, setValues] = useState(EMPTY_EVENT_FORM);
+  const [values, setValues] = useState(initialValues);
+  const isEdit = mode === 'edit';
   const [fieldErrors, setFieldErrors] = useState<EventFormErrors>({});
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
 
@@ -79,7 +85,7 @@ export function CreateCommunityEventForm({
       showsVerticalScrollIndicator={false}
     >
       <Text accessibilityRole="header" style={styles.title}>
-        Create event
+        {isEdit ? 'Edit event' : 'Create event'}
       </Text>
       {renderInput('title', 'Title', 'Event name', true)}
       {renderInput('description', 'Description', 'What is happening?', true, true)}
@@ -106,14 +112,16 @@ export function CreateCommunityEventForm({
       ) : null}
       <View style={styles.actions}>
         <Pressable
-          accessibilityLabel="Submit new event"
+          accessibilityLabel={isEdit ? 'Save event changes' : 'Submit new event'}
           accessibilityRole="button"
           accessibilityState={{ disabled: saving }}
           disabled={saving}
           onPress={() => void handleSubmit()}
           style={({ pressed }) => [styles.submitButton, pressed && styles.pressed]}
         >
-          <Text style={styles.submitLabel}>{saving ? 'Creating…' : 'Create event'}</Text>
+          <Text style={styles.submitLabel}>
+            {isEdit ? (saving ? 'Saving…' : 'Save changes') : saving ? 'Creating…' : 'Create event'}
+          </Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"

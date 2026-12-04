@@ -65,6 +65,65 @@ describe('EventsRepository against the local stack', () => {
     });
   });
 
+  describe('updateEvent and deleteEvent', () => {
+    it('lets the organizer edit their event and records who organized it', async () => {
+      const repository = new EventsRepository(maya);
+      const created = await repository.createEvent(buildEventInput());
+
+      const updated = await repository.updateEvent(
+        created.id,
+        buildEventInput({ title: 'Renamed study night', location: 'Ablah Library' }),
+      );
+
+      expect(created.createdBy).toBe(SEED.users.maya.id);
+      expect(updated).toMatchObject({
+        id: created.id,
+        title: 'Renamed study night',
+        location: 'Ablah Library',
+      });
+    });
+
+    it("reports another user's event as NOT_FOUND for edits and deletes, and keeps it", async () => {
+      const created = await new EventsRepository(maya).createEvent(buildEventInput());
+      const jordanRepository = new EventsRepository(jordan);
+
+      await expect(
+        jordanRepository.updateEvent(created.id, buildEventInput({ title: 'Hijacked' })),
+      ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+      await expect(jordanRepository.deleteEvent(created.id)).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      });
+
+      const events = await new EventsRepository(maya).listEvents();
+      expect(events.find((event) => event.id === created.id)?.title).toBe(created.title);
+    });
+
+    it('deletes the event and the RSVPs on it', async () => {
+      const created = await new EventsRepository(maya).createEvent(buildEventInput());
+      const jordanRepository = new EventsRepository(jordan);
+      await jordanRepository.setMyRsvp(created.id, true);
+
+      await new EventsRepository(maya).deleteEvent(created.id);
+
+      const events = await jordanRepository.listEvents();
+      const rsvps = await jordanRepository.listMyRsvps();
+      expect(events.map((event) => event.id)).not.toContain(created.id);
+      expect(rsvps.map((rsvp) => rsvp.eventId)).not.toContain(created.id);
+    });
+
+    it('rejects a signed-out user', async () => {
+      const anon = new EventsRepository(createAnonClient());
+      const created = await new EventsRepository(maya).createEvent(buildEventInput());
+
+      await expect(anon.updateEvent(created.id, buildEventInput())).rejects.toMatchObject({
+        code: 'UNAUTHENTICATED',
+      });
+      await expect(anon.deleteEvent(created.id)).rejects.toMatchObject({
+        code: 'UNAUTHENTICATED',
+      });
+    });
+  });
+
   describe('row-level security on events', () => {
     it('blocks creating an event on behalf of another user', async () => {
       const { error } = await maya.from('events').insert({

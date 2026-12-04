@@ -1,6 +1,11 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { EMPTY_EVENT_FORM, toCreateEventInput, validateEventForm } from './eventForm';
+import {
+  EMPTY_EVENT_FORM,
+  toCreateEventInput,
+  toEventFormValues,
+  validateEventForm,
+} from './eventForm';
 import type { EventFormValues } from './eventForm';
 
 const validValues: EventFormValues = {
@@ -43,5 +48,35 @@ describe('event form validation', () => {
     expect(
       validateEventForm({ ...validValues, endDate: '2099-02-28', endTime: '12:00' }).endTime,
     ).toContain('after the start');
+  });
+});
+
+describe('editing an existing event', () => {
+  it('round-trips through the form unchanged', () => {
+    const input = toCreateEventInput(validValues);
+    if (!input) throw new Error('expected valid input');
+
+    const values = toEventFormValues({ id: 'event-1', createdBy: 'organizer-1', ...input });
+
+    expect(toCreateEventInput(values)).toEqual(input);
+  });
+
+  it('leaves the end fields blank when the event has no end time', () => {
+    const values = toEventFormValues({
+      id: 'event-1',
+      createdBy: 'organizer-1',
+      title: 'Open mic',
+      description: 'Sign up at the door',
+      location: 'RSC',
+      startTime: new Date(2099, 2, 1, 19, 5).toISOString(),
+      endTime: null,
+    });
+
+    expect(values).toMatchObject({
+      startDate: '2099-03-01',
+      startTime: '19:05',
+      endDate: '',
+      endTime: '',
+    });
   });
 });
