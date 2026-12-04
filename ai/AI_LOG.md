@@ -38,6 +38,19 @@ single-line tweaks, and doc-only changes are not logged.
 
 ---
 
+## 2026-12-03 — UI fixes: real data instead of placeholders (review issues #1–#3)
+
+**Prompt:** "lets start, walk me through this to make this process easy for me" → fix everything from the UI review "in the least amount of PRs needed"; Home should use "Real data" (this PR is the "feels fake" group)
+
+**Files changed:**
+- [../src/features/home/dashboard.ts](../src/features/home/dashboard.ts), [dashboard.hooks.ts](../src/features/home/dashboard.hooks.ts) — real notifications (unread chats, events you're going to), upcoming events, and your clubs; replaces `homeDashboardMockData.ts` (deleted)
+- [../src/features/home/components/HomeDashboardSections.tsx](../src/features/home/components/HomeDashboardSections.tsx), [HomeNotificationsModal.tsx](../src/features/home/components/HomeNotificationsModal.tsx), [../src/features/home/screens/HomeScreen.tsx](../src/features/home/screens/HomeScreen.tsx) — loading/error states, tappable notifications, bell dot only when unread
+- [../src/lib/db/board_posts.ts](../src/lib/db/board_posts.ts) and [CommunityBoardPostCard.tsx](../src/features/home/components/CommunityBoardPostCard.tsx) — `commentCount` from `board_comments(count)`; cards show "3 comments"
+- [../src/lib/db/profileSummary.ts](../src/lib/db/profileSummary.ts), [../src/features/profile/summary.hooks.ts](../src/features/profile/summary.hooks.ts), [ProfileActivity.tsx](../src/features/profile/screens/ProfileActivity.tsx) — real Listings / Posts / Clubs counts and recent posts on Profile
+- Barrel exports in chat, clubs, community; tests for each, including `profileSummary.int.test.ts` and a board comment-count integration test; docs: [../knowledge/home-dashboard.md](../knowledge/home-dashboard.md)
+
+**Summary:** Replaces the hard-coded Home sections, Profile zeros, and empty comment toggles with real data from existing tables.
+
 ## 2026-11-05 — Playwright journeys on every PR
 
 **Prompt:** "Add a Playwright suite covering the critical journeys, running on every PR, as the honeycomb's top layer. Keep changed files to a minimum."

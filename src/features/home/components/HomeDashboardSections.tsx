@@ -1,10 +1,11 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 
+import { Colors } from '../../../constants/colors';
 import type {
   HomeDashboardEvent,
   HomeDashboardNotification,
   HomeOrganizationActivity,
-} from '../homeDashboardMockData';
+} from '../dashboard';
 import { styles } from './HomeDashboardSections.styles';
 import { HomeNotificationsModal } from './HomeNotificationsModal';
 
@@ -12,30 +13,50 @@ interface HomeDashboardSectionsProps {
   notifications: HomeDashboardNotification[];
   events: HomeDashboardEvent[];
   organizationActivity: HomeOrganizationActivity[];
+  loading: boolean;
+  error: string | null;
   notificationsVisible: boolean;
   onOpenNotifications: () => void;
   onCloseNotifications: () => void;
+  onSelectNotification: (notification: HomeDashboardNotification) => void;
 }
 
 export function HomeDashboardSections({
   notifications,
   events,
   organizationActivity,
+  loading,
+  error,
   notificationsVisible,
   onOpenNotifications,
   onCloseNotifications,
+  onSelectNotification,
 }: HomeDashboardSectionsProps) {
   const featuredNotification = notifications[0];
+  // Only the first load shows spinners; a refresh keeps what's already on screen.
+  const firstLoad =
+    loading && !notifications.length && !events.length && !organizationActivity.length;
+  const spinner = (label: string) => (
+    <ActivityIndicator accessibilityLabel={label} color={Colors.primary} style={styles.loading} />
+  );
 
   return (
     <>
+      {error ? (
+        <Text accessibilityRole="alert" style={styles.errorMessage}>
+          {error}
+        </Text>
+      ) : null}
       <View style={styles.section}>
         <SectionHeading title="Notifications" action="View all" onPress={onOpenNotifications} />
-        {featuredNotification ? (
+        {firstLoad ? (
+          spinner('Loading notifications')
+        ) : featuredNotification ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Open notification center"
-            onPress={onOpenNotifications}
+            accessibilityHint="Opens it"
+            accessibilityLabel={featuredNotification.title}
+            onPress={() => onSelectNotification(featuredNotification)}
             style={({ pressed }) => [styles.notificationCard, pressed && styles.pressed]}
           >
             <View style={styles.notificationIcon}>
@@ -56,7 +77,9 @@ export function HomeDashboardSections({
 
       <View style={styles.section}>
         <SectionHeading title="Upcoming events" />
-        {events.length ? (
+        {firstLoad ? (
+          spinner('Loading upcoming events')
+        ) : events.length ? (
           <ScrollView
             contentContainerStyle={styles.horizontalCards}
             horizontal
@@ -79,14 +102,16 @@ export function HomeDashboardSections({
             ))}
           </ScrollView>
         ) : (
-          <Text style={styles.emptyMessage}>No upcoming events to show.</Text>
+          <Text style={styles.emptyMessage}>No upcoming events yet.</Text>
         )}
       </View>
 
       <View style={styles.section}>
-        <SectionHeading title="Organization activity" />
+        <SectionHeading title="Your clubs" />
         <View style={styles.activityList}>
-          {organizationActivity.length ? (
+          {firstLoad ? (
+            spinner('Loading your clubs')
+          ) : organizationActivity.length ? (
             organizationActivity.map((item) => (
               <View key={item.id} style={styles.activityRow}>
                 <View style={styles.organizationAvatar}>
@@ -100,7 +125,7 @@ export function HomeDashboardSections({
               </View>
             ))
           ) : (
-            <Text style={styles.emptyMessage}>No organization updates yet.</Text>
+            <Text style={styles.emptyMessage}>You haven’t joined any clubs yet.</Text>
           )}
         </View>
       </View>
@@ -108,6 +133,7 @@ export function HomeDashboardSections({
       <HomeNotificationsModal
         notifications={notifications}
         onClose={onCloseNotifications}
+        onSelect={onSelectNotification}
         visible={notificationsVisible}
       />
     </>

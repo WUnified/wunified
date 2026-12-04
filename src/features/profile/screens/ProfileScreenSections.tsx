@@ -13,7 +13,9 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Colors } from '../../../constants/colors';
 import { getTabBarContentClearance } from '../../../constants/tabBar';
 import { getAvatarUrl } from '../api';
+import { useProfileSummary } from '../summary.hooks';
 import type { ProfileRecord } from '../types';
+import { ProfileRecentPosts, ProfileStats } from './ProfileActivity';
 import { styles } from './ProfileScreen.styles';
 
 type DetailRowProps = {
@@ -43,8 +45,6 @@ type ProfileDisplaySectionProps = {
   signOutButton: ReactNode;
   onEdit: () => void;
 };
-
-const STAT_LABELS = ['Connections', 'Posts', 'Saved'] as const;
 
 // Pinned to en-US so "Member since" reads the same on every device.
 function formatMemberSince(createdAt: string): string {
@@ -191,6 +191,7 @@ export function ProfileDisplaySection({
   onEdit,
 }: ProfileDisplaySectionProps) {
   const insets = useSafeAreaInsets();
+  const activity = useProfileSummary(profile.user_id);
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
@@ -221,15 +222,7 @@ export function ProfileDisplaySection({
               <Text style={styles.badgeLabel}>WSU Verified</Text>
             </View>
           ) : null}
-          {/* TODO: replace with real counts once the follows and posts tables exist. */}
-          <View style={styles.statsRow}>
-            {STAT_LABELS.map((label) => (
-              <View key={label} style={styles.stat}>
-                <Text style={styles.statCount}>0</Text>
-                <Text style={styles.statLabel}>{label}</Text>
-              </View>
-            ))}
-          </View>
+          <ProfileStats summary={activity.summary} />
         </View>
         <View style={[styles.card, styles.detailsCard]}>
           <DetailRow glyph="@" label="Username" value={`@${profile.username}`} />
@@ -248,10 +241,7 @@ export function ProfileDisplaySection({
         <Text accessibilityRole="header" style={styles.sectionHeading}>
           Posts
         </Text>
-        <View style={[styles.card, styles.emptyPostsCard]}>
-          <Text style={styles.emptyPostsTitle}>No posts yet</Text>
-          <Text style={styles.emptyPostsBody}>Posts you share will show up here.</Text>
-        </View>
+        <ProfileRecentPosts {...activity} />
         <View style={styles.actions}>
           <Pressable
             accessibilityLabel="Edit profile"

@@ -49,6 +49,7 @@ export type {
   MessagePage,
   SendChatMessageInput,
 } from './types';
+export { getChatDisplayName } from './presentation';
 export { ChatScreen } from './screens/ChatScreen';
 export { ConversationScreen } from './screens/ConversationScreen';
 export { NewChatScreen } from './screens/NewChatScreen';

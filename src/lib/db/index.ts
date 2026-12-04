@@ -65,6 +65,12 @@ export {
   type ClubsRepositoryErrorCode,
 } from './club_shared';
 export {
+  RECENT_POST_LIMIT,
+  fetchProfileSummary,
+  type ProfilePostPreview,
+  type ProfileSummary,
+} from './profileSummary';
+export {
   fetchCurrentUserProfile,
   fetchProfileByUserId,
   updateCurrentUserProfile,

@@ -1,11 +1,20 @@
 import { useState } from 'react';
 import { Image, Pressable, Text, TextInput, View } from 'react-native';
+import type { ImageSourcePropType } from 'react-native';
 
 import { Colors } from '../../../constants/colors';
 import { storageRepository } from '../../../lib/db';
 import { useCommunityComments, useCreateCommunityComment } from '../hooks';
 import type { CommunityComment, CommunityPost } from '../types';
 import { styles } from './CommunityBoardPostCard.styles';
+
+const commentIcon = require('../../../../assets/message-circle.png') as ImageSourcePropType;
+
+// "Comment" invites the first reply; otherwise the count, so a busy thread looks busy.
+export function formatCommentCount(count: number): string {
+  if (count === 0) return 'Comment';
+  return count === 1 ? '1 comment' : `${count} comments`;
+}
 
 interface CommunityBoardPostCardProps {
   post: CommunityPost;
@@ -21,6 +30,9 @@ export function CommunityBoardPostCard({ post }: CommunityBoardPostCardProps) {
     commentsFeed.comments,
     createdComments.filter((comment) => comment.postId === post.id),
   );
+  // The feed's count is from when it loaded; add the comments posted since on this card.
+  const commentCount =
+    post.commentCount + createdComments.filter((comment) => comment.postId === post.id).length;
   const authorName = post.author?.displayName || post.author?.username || 'Community member';
   const authorMeta = [
     post.author?.username ? `@${post.author.username}` : null,
@@ -80,8 +92,13 @@ export function CommunityBoardPostCard({ post }: CommunityBoardPostCardProps) {
           onPress={() => setCommentsVisible((visible) => !visible)}
           style={({ pressed }) => [styles.commentAction, pressed && styles.pressed]}
         >
-          <Text style={styles.commentIcon}>◯</Text>
-          <Text style={styles.commentActionText}>Comments</Text>
+          <Image
+            accessibilityIgnoresInvertColors
+            resizeMode="contain"
+            source={commentIcon}
+            style={styles.commentIcon}
+          />
+          <Text style={styles.commentActionText}>{formatCommentCount(commentCount)}</Text>
         </Pressable>
       </View>
 

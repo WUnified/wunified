@@ -80,6 +80,19 @@ describe('BoardPostsRepository against the local stack', () => {
       expect(comment.author?.username).toBe('jordan_l');
     });
 
+    it("counts each post's comments in the feed", async () => {
+      const repository = new BoardPostsRepository(maya);
+      const post = await repository.createPost({ title: `Counted ${uniqueSuffix()}`, body: 'Hi.' });
+      expect(post.commentCount).toBe(0);
+
+      for (const body of ['one', 'two']) {
+        await new BoardPostsRepository(jordan).createComment({ post_id: post.id, body });
+      }
+
+      const page = await repository.listPosts({ pageSize: 50 });
+      expect(page.items.find((item) => item.id === post.id)?.commentCount).toBe(2);
+    });
+
     it('treats a token the auth service rejects as signed out', async () => {
       await expect(
         new BoardPostsRepository(createClientWithRejectedToken()).createPost({

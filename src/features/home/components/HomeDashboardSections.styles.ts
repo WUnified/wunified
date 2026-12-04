@@ -4,6 +4,15 @@ import { Colors, Radius } from '../../../constants/colors';
 import { Fonts, Typography } from '../../../constants/typography';
 
 export const styles = StyleSheet.create({
+  errorMessage: {
+    ...Typography.caption,
+    color: Colors.danger,
+    marginBottom: 12,
+  },
+  loading: {
+    alignSelf: 'flex-start',
+    paddingVertical: 12,
+  },
   section: {
     marginBottom: 22,
   },

@@ -10,7 +10,7 @@ import { supabase } from '../supabase';
 type BoardPostRow = Pick<
   Tables<'board_posts'>,
   'id' | 'author_id' | 'title' | 'body' | 'images' | 'created_at' | 'updated_at'
->;
+> & { board_comments?: { count: number }[] };
 type BoardCommentRow = Pick<
   Tables<'board_comments'>,
   'id' | 'post_id' | 'author_id' | 'body' | 'created_at' | 'updated_at'
@@ -39,6 +39,8 @@ export type BoardPostDto = {
   createdAt: string;
   updatedAt: string;
   author: BoardAuthorDto | null;
+  /** Comments visible to the caller (RLS applies), counted in the same request. */
+  commentCount: number;
 };
 
 export type BoardCommentDto = {
@@ -86,7 +88,10 @@ export class BoardPostsRepositoryError extends Error {
 const DEFAULT_POST_PAGE_SIZE = 20;
 const DEFAULT_COMMENT_PAGE_SIZE = 30;
 const MAX_PAGE_SIZE = 100;
-const POST_COLUMNS = 'id, author_id, title, body, images, created_at, updated_at';
+// board_comments(count) asks PostgREST for each post's comment count in the same
+// request, so the feed can show "3 comments" without a query per post.
+const POST_COLUMNS =
+  'id, author_id, title, body, images, created_at, updated_at, board_comments(count)';
 const COMMENT_COLUMNS = 'id, post_id, author_id, body, created_at, updated_at';
 const AUTHOR_COLUMNS = 'user_id, username, display_name, avatar, wsu_verified';
 
@@ -178,6 +183,7 @@ function mapBoardPost(row: BoardPostRow, authors: Map<string, BoardAuthorDto>): 
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     author: authors.get(row.author_id) ?? null,
+    commentCount: row.board_comments?.[0]?.count ?? 0,
   };
 }
 
