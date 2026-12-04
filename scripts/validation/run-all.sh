@@ -12,11 +12,14 @@ DAY="$(date +%Y-%m-%d)"
 OUT="docs/validation/$DAY"
 mkdir -p "$OUT"
 SUMMARY="$OUT/summary.txt"
+# Checked before anything is written, and ignoring docs/validation itself, so this run's
+# own output never counts as an uncommitted change.
+DIRTY="$(git status --porcelain --untracked-files=no -- . ':(exclude)docs/validation')"
 {
   echo "WUnified validation run"
   echo "date:   $(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo "commit: $(git rev-parse HEAD) ($(git rev-parse --abbrev-ref HEAD))"
-  if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+  if [ -n "$DIRTY" ]; then
     echo "        WARNING: uncommitted changes were present; results may not match the commit"
   fi
   echo "node:   $(node --version)"
