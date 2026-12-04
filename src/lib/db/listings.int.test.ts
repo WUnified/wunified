@@ -201,6 +201,42 @@ describe('ListingsRepository against the local stack', () => {
     });
   });
 
+  describe('text limits', () => {
+    it('rejects an over-long title or description before it reaches the database', async () => {
+      const repository = new ListingsRepository(maya);
+
+      await expect(
+        repository.create(buildListingInput({ title: 'a'.repeat(101) })),
+      ).rejects.toMatchObject({ code: 'VALIDATION' });
+      await expect(
+        repository.create(buildListingInput({ description: 'b'.repeat(2001) })),
+      ).rejects.toMatchObject({ code: 'VALIDATION' });
+    });
+
+    it('enforces the limits in the database for clients that skip the app', async () => {
+      const longTitle = await maya.from('market_listings').insert({
+        ...buildListingInput({ title: 'a'.repeat(101) }),
+        seller_id: SEED.users.maya.id,
+      });
+      const longDescription = await maya.from('market_listings').insert({
+        ...buildListingInput({ description: 'b'.repeat(2001) }),
+        seller_id: SEED.users.maya.id,
+      });
+
+      expect(longTitle.error?.code).toBe('23514');
+      expect(longDescription.error?.code).toBe('23514');
+    });
+
+    it('accepts text exactly at the limits', async () => {
+      const created = await new ListingsRepository(maya).create(
+        buildListingInput({ title: `Limit ${'a'.repeat(94)}`, description: 'b'.repeat(2000) }),
+      );
+
+      expect(created.title).toHaveLength(100);
+      expect(created.description).toHaveLength(2000);
+    });
+  });
+
   describe('row-level security', () => {
     it('blocks inserting a listing on behalf of another seller', async () => {
       const { error } = await maya.from('market_listings').insert({

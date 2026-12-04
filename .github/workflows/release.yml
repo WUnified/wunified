@@ -1,0 +1,113 @@
+name: Release
+
+# Builds the runnable release artifacts when a version tag is pushed
+# (e.g. v1.0.0-RELEASE), or on demand from the Actions tab:
+#   - a Docker image pushed to GitHub Container Registry (ghcr.io)
+#   - the same image saved as a .tar.gz, attached to the GitHub release
+#   - the static web build as a .zip, attached to the GitHub release
+#
+# Repository settings it reads (Settings > Secrets and variables > Actions > Variables):
+#   EXPO_PUBLIC_SUPABASE_URL       hosted Supabase project URL
+#   EXPO_PUBLIC_SUPABASE_ANON_KEY  that project's anon (public) key
+#   EXPO_PUBLIC_SENTRY_DSN         optional; Sentry client DSN
+# The anon key and DSN are public client values, so variables (not secrets) are fine.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  web-image:
+    name: web build + Docker image
+    runs-on: ubuntu-latest
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+      EXPO_PUBLIC_SENTRY_DSN: ${{ vars.EXPO_PUBLIC_SENTRY_DSN }}
+      EXPO_PUBLIC_APP_ENV: production
+      EXPO_PUBLIC_APP_VERSION: ${{ github.ref_name }}
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check backend settings
+        run: |
+          if [ -z "$EXPO_PUBLIC_SUPABASE_URL" ] || [ -z "$EXPO_PUBLIC_SUPABASE_ANON_KEY" ]; then
+            echo "::error::Set the EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY repository variables first."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Export web build
+        run: |
+          npx expo export --platform web --output-dir dist/web
+          printf '{"version":"%s","env":"%s"}\n' "$EXPO_PUBLIC_APP_VERSION" "$EXPO_PUBLIC_APP_ENV" > dist/web/version.json
+          (cd dist/web && zip -qr "../wunified-web-${GITHUB_REF_NAME}.zip" .)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wunified-web
+          path: dist/wunified-web-*.zip
+          retention-days: 30
+
+      - name: Image name
+        id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          load: true
+          tags: |
+            ${{ steps.image.outputs.name }}:${{ github.ref_name }}
+            ${{ steps.image.outputs.name }}:latest
+          build-args: |
+            EXPO_PUBLIC_SUPABASE_URL=${{ env.EXPO_PUBLIC_SUPABASE_URL }}
+            EXPO_PUBLIC_SUPABASE_ANON_KEY=${{ env.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+            EXPO_PUBLIC_SENTRY_DSN=${{ env.EXPO_PUBLIC_SENTRY_DSN }}
+            EXPO_PUBLIC_APP_ENV=production
+            EXPO_PUBLIC_APP_VERSION=${{ github.ref_name }}
+
+      - name: Smoke test the image
+        run: |
+          docker run -d --name smoke -p 8080:8080 "${{ steps.image.outputs.name }}:${GITHUB_REF_NAME}"
+          for i in $(seq 1 20); do curl -fsS http://localhost:8080/healthz && break; sleep 1; done
+          curl -fsS http://localhost:8080/ | grep -qi '<html'
+          curl -fsS http://localhost:8080/login | grep -qi '<html'
+          docker rm -f smoke
+
+      - name: Save image tarball
+        run: docker save "${{ steps.image.outputs.name }}:${GITHUB_REF_NAME}" | gzip > "dist/wunified-image-${GITHUB_REF_NAME}.tar.gz"
+
+      - name: Attach to the GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Both release workflows run on the same tag; whichever gets here first
+          # creates the release, the other just uploads.
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --generate-notes \
+            || gh release view "$GITHUB_REF_NAME" >/dev/null
+          gh release upload "$GITHUB_REF_NAME" dist/wunified-web-*.zip dist/wunified-image-*.tar.gz --clobber

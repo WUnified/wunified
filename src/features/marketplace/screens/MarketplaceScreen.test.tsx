@@ -67,6 +67,24 @@ describe('MarketplaceScreen', () => {
     expect(queryByText('A working desk lamp.')).toBeTruthy();
   });
 
+  it('lists favorited listings in the Saved dropdown and opens their details', async () => {
+    jest.mocked(loadListings).mockResolvedValue([listing]);
+    const { getAllByLabelText, getByLabelText, getByText, queryByText } = renderMarketplaceScreen();
+
+    await waitFor(() => expect(getAllByLabelText('Add to favorites')).toHaveLength(2));
+    fireEvent.press(getByLabelText('Saved listings'));
+    expect(getByText(/No saved listings yet/)).toBeTruthy();
+    fireEvent.press(getByLabelText('Saved listings'));
+    expect(queryByText(/No saved listings yet/)).toBeNull();
+
+    fireEvent.press(getAllByLabelText('Add to favorites')[0]);
+    fireEvent.press(getByLabelText('Saved listings'));
+    expect(getAllByLabelText('View Desk lamp')).toHaveLength(3);
+    fireEvent.press(getAllByLabelText('View Desk lamp')[2]);
+    expect(queryByText('Saved')).toBeNull();
+    expect(queryByText('A working desk lamp.')).toBeTruthy();
+  });
+
   it('shows image upload progress when publishing through the screen', async () => {
     const photo: PickedImage = {
       data: new ArrayBuffer(8),
@@ -74,6 +92,7 @@ describe('MarketplaceScreen', () => {
       previewUri: 'file://photo.jpg',
     };
     let finishCreate: (createdListing: MarketplaceListing) => void = () => {};
+    jest.mocked(loadListings).mockClear();
     jest.mocked(loadListings).mockResolvedValue([]);
     jest.mocked(pickImage).mockResolvedValueOnce(photo);
     jest.mocked(createListing).mockImplementation(
@@ -101,5 +120,48 @@ describe('MarketplaceScreen', () => {
 
     finishCreate(listing);
     await waitFor(() => expect(loadListings).toHaveBeenCalledTimes(2));
+  });
+
+  it('filters listings by a price range and clears it from the chip', async () => {
+    jest
+      .mocked(loadListings)
+      .mockResolvedValue([
+        listing,
+        { ...listing, id: 'listing-2', title: 'Mini fridge', price: 60 },
+        { ...listing, id: 'listing-3', title: 'Free textbook', price: 0 },
+      ]);
+    const { getByLabelText, getByText, queryAllByLabelText, findAllByLabelText } =
+      renderMarketplaceScreen();
+    await findAllByLabelText('View Mini fridge');
+
+    fireEvent.press(getByLabelText('Sort listings'));
+    fireEvent.changeText(getByLabelText('Minimum price'), '10');
+    fireEvent.changeText(getByLabelText('Maximum price'), '$50');
+    fireEvent.press(getByLabelText('Apply price range'));
+
+    expect(queryAllByLabelText('View Mini fridge')).toHaveLength(0);
+    expect(queryAllByLabelText('View Free textbook')).toHaveLength(0);
+    expect(queryAllByLabelText('View Desk lamp').length).toBeGreaterThan(0);
+    expect(getByText('$10–$50 ✕')).toBeTruthy();
+
+    fireEvent.press(getByLabelText('Clear price filter, $10–$50'));
+
+    expect(queryAllByLabelText('View Mini fridge').length).toBeGreaterThan(0);
+    expect(queryAllByLabelText('View Free textbook').length).toBeGreaterThan(0);
+  });
+
+  it('keeps the sheet open and explains an invalid price range', async () => {
+    jest.mocked(loadListings).mockResolvedValue([listing]);
+    const { getByLabelText, findByText, queryByText, findAllByLabelText } =
+      renderMarketplaceScreen();
+    await findAllByLabelText('View Desk lamp');
+
+    fireEvent.press(getByLabelText('Sort listings'));
+    fireEvent.changeText(getByLabelText('Minimum price'), '50');
+    fireEvent.changeText(getByLabelText('Maximum price'), '10');
+    fireEvent.press(getByLabelText('Apply price range'));
+
+    expect(await findByText('The minimum price must not be above the maximum.')).toBeTruthy();
+    expect(queryByText(/✕/)).toBeNull();
   });
 });

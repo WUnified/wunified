@@ -38,6 +38,25 @@ single-line tweaks, and doc-only changes are not logged.
 
 ---
 
+## 2026-12-03 — Personal data export (ETH-05)
+
+**Prompt:** "now start on next thing" (next unbuilt Senior Design I Must after account deletion)
+
+**Files changed:**
+- [../src/lib/db/accountExport.ts](../src/lib/db/accountExport.ts) — `exportCurrentUserData()`: the caller's own rows from nine tables, explicit columns
+- [../src/lib/db/accountExport.int.test.ts](../src/lib/db/accountExport.int.test.ts) — export matches the student's rows (archived listing included) and excludes other users' replies
+- [../src/features/profile/dataExport.ts](../src/features/profile/dataExport.ts) — file name, JSON formatting, web download vs. phone share sheet
+- [../src/features/profile/screens/DataExportButton.tsx](../src/features/profile/screens/DataExportButton.tsx) — button with loading and error states; added to [ProfileScreen.tsx](../src/features/profile/screens/ProfileScreen.tsx)
+- [../src/lib/db/index.ts](../src/lib/db/index.ts) — barrel export
+- Unit tests: [dataExport.test.ts](../src/features/profile/dataExport.test.ts), [DataExportButton.test.tsx](../src/features/profile/screens/DataExportButton.test.tsx); docs: [../knowledge/auth-session-management.md](../knowledge/auth-session-management.md)
+
+**Summary:** Students can download a JSON copy of their personal data from Profile, with no
+new dependency (browser download on web, system share sheet on phones).
+
+---
+
+---
+
 ## 2026-12-02 — My listings screen (FUNC-14)
 
 **Prompt:** "We need to start working on getting this app finished… we have to turn it in tomorrow at midnight." Chose the core feature gaps, starting with the My Listings screen so sellers can mark items sold or remove them.
@@ -53,6 +72,285 @@ single-line tweaks, and doc-only changes are not logged.
 - [src/features/marketplace/screens/MarketplaceScreen.tsx](../src/features/marketplace/screens/MarketplaceScreen.tsx#L188-L191) — L188–191: basket placeholder now opens My listings
 
 **Summary:** Sellers can now close out listings from the app, using the status API that previously had no UI. Covered by screen, API, and integration tests.
+
+---
+
+---
+
+## 2026-12-03 — Nightly database backup and restore drill (INTEG-09)
+
+**Prompt:** "start next" (the nightly backup job, next unbuilt Senior Design I item)
+
+**Files changed:**
+- [../.github/workflows/db-backup.yml](../.github/workflows/db-backup.yml) — nightly cron + manual run: dump, encrypt with gpg, 30-day artifact; skips until `SUPABASE_DB_URL` is set
+- [../scripts/db/backup.sh](../scripts/db/backup.sh) — data-only dump of `public` plus `auth.users`/`auth.identities`
+- [../scripts/db/restore.sh](../scripts/db/restore.sh) — one-transaction restore into a migrated database
+- [../scripts/db/drill.js](../scripts/db/drill.js) and [../package.json](../package.json) — `npm run db:drill` restores into a throwaway stack and compares row counts
+- [../knowledge/backups.md](../knowledge/backups.md), [../knowledge/README.md](../knowledge/README.md) — setup, restore steps, drill results
+
+**Summary:** The free plan has no managed backups, so a GitHub Actions job keeps encrypted
+nightly dumps for 30 days. The restore drill passed (15 tables, all counts matched).
+
+## 2026-11-05 — Playwright journeys on every PR
+
+**Prompt:** "Add a Playwright suite covering the critical journeys, running on every PR, as the honeycomb's top layer. Keep changed files to a minimum."
+
+**Files changed:**
+- [../e2e/journeys.e2e.ts](../e2e/journeys.e2e.ts) and [../playwright.config.ts](../playwright.config.ts) — eighteen journeys across every user-facing area, in Chromium; adds `@playwright/test` because only a browser exercises routing, redirects, and the web build.
+- [../scripts/test/stack.js](../scripts/test/stack.js), [run-e2e.js](../scripts/test/run-e2e.js), [serve-web.js](../scripts/test/serve-web.js), [run-integration.js](../scripts/test/run-integration.js) — the throwaway stack is now shared by both runners.
+- [../.github/workflows/ci.yml](../.github/workflows/ci.yml) — new `e2e` job.
+- [../knowledge/testing-strategy.md](../knowledge/testing-strategy.md), [../ai/skills/test-agent.md](../ai/skills/test-agent.md), [../README.md](../README.md), [../CONTRIBUTING.md](../CONTRIBUTING.md) — how to run and write these.
+
+**Summary:** End-to-end tests now prove UI-to-backend wiring on every PR, so the separate flow-test layer that was tried is not needed.
+
+---
+
+## 2026-12-03 — UI fixes: real data instead of placeholders (review issues #1–#3)
+
+**Prompt:** "lets start, walk me through this to make this process easy for me" → fix everything from the UI review "in the least amount of PRs needed"; Home should use "Real data" (this PR is the "feels fake" group)
+
+**Files changed:**
+- [../src/features/home/dashboard.ts](../src/features/home/dashboard.ts), [dashboard.hooks.ts](../src/features/home/dashboard.hooks.ts) — real notifications (unread chats, events you're going to), upcoming events, and your clubs; replaces `homeDashboardMockData.ts` (deleted)
+- [../src/features/home/components/HomeDashboardSections.tsx](../src/features/home/components/HomeDashboardSections.tsx), [HomeNotificationsModal.tsx](../src/features/home/components/HomeNotificationsModal.tsx), [../src/features/home/screens/HomeScreen.tsx](../src/features/home/screens/HomeScreen.tsx) — loading/error states, tappable notifications, bell dot only when unread
+- [../src/lib/db/board_posts.ts](../src/lib/db/board_posts.ts) and [CommunityBoardPostCard.tsx](../src/features/home/components/CommunityBoardPostCard.tsx) — `commentCount` from `board_comments(count)`; cards show "3 comments"
+- [../src/lib/db/profileSummary.ts](../src/lib/db/profileSummary.ts), [../src/features/profile/summary.hooks.ts](../src/features/profile/summary.hooks.ts), [ProfileActivity.tsx](../src/features/profile/screens/ProfileActivity.tsx) — real Listings / Posts / Clubs counts and recent posts on Profile
+- Barrel exports in chat, clubs, community; tests for each, including `profileSummary.int.test.ts` and a board comment-count integration test; docs: [../knowledge/home-dashboard.md](../knowledge/home-dashboard.md)
+
+**Summary:** Replaces the hard-coded Home sections, Profile zeros, and empty comment toggles with real data from existing tables.
+
+---
+
+---
+
+## 2026-12-03 — UI fixes: things that looked broken (review issues #4–#8)
+
+**Prompt:** "lets start, walk me through this to make this process easy for me" → fix everything from the UI review "in the least amount of PRs needed" (this PR is the "looks broken" group)
+
+**Files changed:**
+- [../src/lib/formatPrice.ts](../src/lib/formatPrice.ts) — one price format ("$48.50", "$1,200", "Free") replacing three copies of a plain dollar-sign helper in Marketplace and Chat
+- [../src/features/marketplace/components/ListingCardPhotos.tsx](../src/features/marketplace/components/ListingCardPhotos.tsx), [ListingPhotoGallery.tsx](../src/features/marketplace/components/ListingPhotoGallery.tsx) — square filled card photos; tap a detail photo to view it whole, full screen
+- [../src/components/PhotoViewer.tsx](../src/components/PhotoViewer.tsx) — moved from `chat/components/ChatMediaViewer.tsx` so Marketplace and Chat share it
+- [../src/features/home/screens/HomeScreen.tsx](../src/features/home/screens/HomeScreen.tsx), [../src/features/community/screens/CommunityScreen.tsx](../src/features/community/screens/CommunityScreen.tsx) — scroll clear of the floating tab bar
+- [../src/features/community/eventFilters.ts](../src/features/community/eventFilters.ts) — `splitUpcomingAndPast`; Community shows Upcoming then Past sections
+- [../src/components/DateTimeField.tsx](../src/components/DateTimeField.tsx), [DateTimeField.web.tsx](../src/components/DateTimeField.web.tsx), [dateTimeValues.ts](../src/components/dateTimeValues.ts) — tap-to-pick date and time fields in the event form; adds `@react-native-community/datetimepicker` (user approved)
+- Tests for each; docs: [../knowledge/community-events.md](../knowledge/community-events.md), [../knowledge/storage.md](../knowledge/storage.md)
+
+**Summary:** Fixes the five "looks broken" items from the UI review: prices, letterboxed photos, content under the tab bar, past events listed first, and typed dates.
+
+---
+
+---
+
+## 2026-12-03 — UI polish: no repeats, compact calendar, tidier Profile (review issues #9, #11, #12)
+
+**Prompt:** "lets start, walk me through this to make this process easy for me" → fix everything from the UI review "in the least amount of PRs needed" (this PR is the polish group; the user chose to keep the icon-only tab bar, #10)
+
+**Files changed:**
+- [../src/features/marketplace/screens/MarketplaceScreen.tsx](../src/features/marketplace/screens/MarketplaceScreen.tsx) — while browsing, the grid ("More listings") skips the Recently listed items; the test file now clears mocks between tests
+- [../src/features/community/components/CommunityEventsCalendar.tsx](../src/features/community/components/CommunityEventsCalendar.tsx) — collapsed week view with Show month; week-by-week arrows
+- [../src/features/community/screens/CommunityScreen.styles.ts](../src/features/community/screens/CommunityScreen.styles.ts) — event section headings match Home and Marketplace
+- [../src/features/profile/screens/ProfileScreenSections.tsx](../src/features/profile/screens/ProfileScreenSections.tsx) — drops the username row that repeated the handle under the name
+- Tests: [CommunityEventsCalendar.test.tsx](../src/features/community/components/CommunityEventsCalendar.test.tsx), [MarketplaceScreen.test.tsx](../src/features/marketplace/screens/MarketplaceScreen.test.tsx); docs: [../knowledge/community-events.md](../knowledge/community-events.md), [../knowledge/marketplace-ranking.md](../knowledge/marketplace-ranking.md)
+
+**Summary:** Small consistency fixes from the UI review so the first screen of each tab shows content, not repeats or a month grid.
+
+## 2026-12-03 — UI fixes: things that looked broken (review issues #4–#8)
+
+**Prompt:** "lets start, walk me through this to make this process easy for me" → fix everything from the UI review "in the least amount of PRs needed" (this PR is the "looks broken" group)
+
+**Files changed:**
+- [../src/lib/formatPrice.ts](../src/lib/formatPrice.ts) — one price format ("$48.50", "$1,200", "Free") replacing three copies of a plain dollar-sign helper in Marketplace and Chat
+- [../src/features/marketplace/components/ListingCardPhotos.tsx](../src/features/marketplace/components/ListingCardPhotos.tsx), [ListingPhotoGallery.tsx](../src/features/marketplace/components/ListingPhotoGallery.tsx) — square filled card photos; tap a detail photo to view it whole, full screen
+- [../src/components/PhotoViewer.tsx](../src/components/PhotoViewer.tsx) — moved from `chat/components/ChatMediaViewer.tsx` so Marketplace and Chat share it
+- [../src/features/home/screens/HomeScreen.tsx](../src/features/home/screens/HomeScreen.tsx), [../src/features/community/screens/CommunityScreen.tsx](../src/features/community/screens/CommunityScreen.tsx) — scroll clear of the floating tab bar
+- [../src/features/community/eventFilters.ts](../src/features/community/eventFilters.ts) — `splitUpcomingAndPast`; Community shows Upcoming then Past sections
+- [../src/components/DateTimeField.tsx](../src/components/DateTimeField.tsx), [DateTimeField.web.tsx](../src/components/DateTimeField.web.tsx), [dateTimeValues.ts](../src/components/dateTimeValues.ts) — tap-to-pick date and time fields in the event form; adds `@react-native-community/datetimepicker` (user approved)
+- Tests for each; docs: [../knowledge/community-events.md](../knowledge/community-events.md), [../knowledge/storage.md](../knowledge/storage.md)
+
+**Summary:** Fixes the five "looks broken" items from the UI review: prices, letterboxed photos, content under the tab bar, past events listed first, and typed dates.
+
+---
+
+---
+
+## 2026-12-03 — Unit coverage to 86% (SYS-08)
+
+**Prompt:** "yes continue while we wait" (raise unit coverage to the 85% SYS-08 target)
+
+**Files changed:**
+- [../src/features/chat/api.test.ts](../src/features/chat/api.test.ts) — every chat wrapper's pass-through and error context, plus photo-send cleanup
+- [../src/features/chat/screens/ConversationScreen.test.tsx](../src/features/chat/screens/ConversationScreen.test.tsx) — new: load, retry, send text/photos, send failure, back navigation
+- [../src/features/profile/screens/ProfileScreen.test.tsx](../src/features/profile/screens/ProfileScreen.test.tsx) — new: loading, errors, edit/save/cancel, photo change
+- [../src/features/clubs/api.test.ts](../src/features/clubs/api.test.ts) — remaining wrappers and the club image flow
+- [../knowledge/testing-strategy.md](../knowledge/testing-strategy.md) — records the SYS-08 target and result
+
+**Summary:** Tests only, no product code changed. Unit line coverage went from 78.1% to 86.0% (420 tests).
+
+---
+
+## 2026-12-04 — Render gradient within auth scenes
+
+**Prompt:** "Fix the code for only this review comment: render the gradient inside each auth scene."
+
+**Files changed:**
+- [../app/(auth)/_layout.tsx](../app/(auth)/_layout.tsx#L1-L13) — removed the gradient from behind the navigator.
+- [../app/(auth)/login.tsx](../app/(auth)/login.tsx#L1-L12), [signup.tsx](../app/(auth)/signup.tsx#L1-L17) — render the gradient within each auth route scene.
+
+**Summary:** Login and signup paint their gradient inside the navigator scenes, so the navigator's outer background cannot cover it.
+
+---
+
+## 2026-12-03 — Prototype 4 audit fixes: live probes, Sentry check, validation archive
+
+**Prompt:** "check my PR and audit it, give me a summary of whats wrong or needs changed", then "fix all issues and remove all placeholders in the readme ailog and more"
+
+**Files changed:**
+- [../functions/healthz.ts](../functions/healthz.ts), [../functions/readyz.ts](../functions/readyz.ts), [../functions/readyz.test.ts](../functions/readyz.test.ts) — liveness and readiness probes on Cloudflare Pages
+- [../src/lib/monitoring.ts](../src/lib/monitoring.ts), [../app/_layout.tsx](../app/_layout.tsx), [../src/lib/monitoring.test.ts](../src/lib/monitoring.test.ts) — `?sentry-test` smoke event
+- [../.github/workflows/deploy-web.yml](../.github/workflows/deploy-web.yml) — deploy `main` to Cloudflare Pages when the Cloudflare secrets exist
+- [../scripts/validation/run-all.sh](../scripts/validation/run-all.sh), [../docs/validation/](../docs/validation/) — run every test layer and archive the raw logs
+- [../README.md](../README.md), [../AI_USAGE_LOG.md](../AI_USAGE_LOG.md), [../docs/](../docs/) — placeholders filled, December features and PRs, corrected facts
+
+**Summary:** Closes the gaps the Prototype 4 audit found: the live site now has health
+probes, monitoring has a working smoke test, and the validation report is backed by
+archived raw logs.
+
+---
+
+## 2026-12-03 — Fix overlapping tab screens on web
+
+**Prompt:** "Investigate and fix a screen overlap issue in WUnified… components from previously visited screens appear to overlap with components from the currently selected screen when switching between bottom navigation tabs… do not simply hide the overlapping components with `zIndex` or `overflow: hidden`."
+
+**Files changed:**
+- [../app/(tabs)/_layout.tsx](../app/(tabs)/_layout.tsx#L1-L25) — L1–25: `enableScreens(true)` at module level, with a comment explaining why.
+
+**Summary:** On web `react-native-screens` is off, so the tab navigator keeps every visited tab stacked and relies on opaque scenes to hide them; the gradient's transparent scenes exposed them. Enabling screens makes inactive tabs `display: none`. Not verified in a running app (needs a signed-in Supabase session).
+
+---
+
+## 2026-12-03 — Static background gradient
+
+**Prompt:** "Analyze the existing WUnified codebase and implement a subtle, static gradient on the application background… aesthetics-only change."
+
+**Files changed:**
+- [../app/(tabs)/_layout.tsx](../app/(tabs)/_layout.tsx) — `Tabs` wrapped in `LinearGradient` (existing `backgroundGradient`); `sceneStyle` transparent.
+- [../app/(auth)/_layout.tsx](../app/(auth)/_layout.tsx) — `Stack` wrapped in the gradient; `contentStyle` transparent.
+- [../src/features/home/screens/HomeScreen.styles.ts](../src/features/home/screens/HomeScreen.styles.ts), [chat/screens/ChatScreen.styles.ts](../src/features/chat/screens/ChatScreen.styles.ts), [profile/screens/ProfileScreen.styles.ts](../src/features/profile/screens/ProfileScreen.styles.ts), [auth/screens/AuthScreen.styles.ts](../src/features/auth/screens/AuthScreen.styles.ts), [marketplace/screens/MarketplaceScreen.tsx](../src/features/marketplace/screens/MarketplaceScreen.tsx) — removed the opaque `backgroundColor` so the gradient shows through.
+
+**Summary:** The gradient already defined in `colors.ts` (used by Community) now sits behind the tab and auth navigators. No logic, navigation, or database changes.
+
+---
+
+## 2026-12-03 — Basket dropdown of saved listings
+
+**Prompt:** "implement a dropdown that appears when the user clicks the basket icon. The dropdown should display the user's saved marketplace listings, including each listing's image, title, and price. Clicking a listing should navigate to its existing details page." (no database, schema, or RLS changes)
+
+**Files changed:**
+- [../src/features/marketplace/components/SavedListingsDropdown.tsx](../src/features/marketplace/components/SavedListingsDropdown.tsx) — new dropdown with loading and empty states, outside-press close.
+- [../src/features/marketplace/screens/MarketplaceScreen.tsx](../src/features/marketplace/screens/MarketplaceScreen.tsx#L136-L142) — L136–142, L316–323: basket icon toggles the dropdown; selecting a row opens the existing details sheet.
+- [../src/features/marketplace/screens/MarketplaceScreen.test.tsx](../src/features/marketplace/screens/MarketplaceScreen.test.tsx) — new dropdown test; upload test clears the shared `loadListings` mock.
+
+**Summary:** The basket lists the session's favorited listings. Favorites are in-memory only (no persistence exists), so they reset on reload; persisting them needs a new table with RLS.
+## 2026-12-02 — Listing text limits and price index (FUNC-05, PERF-06)
+
+**Prompt:** "Continue with what I should work on next." Next core gap: enforce the Senior Design I listing limits (title 100, description 2,000 characters) and add the missing price index.
+
+**Files changed:**
+- [supabase/migrations/20261202000100_listing_text_limits.sql](../supabase/migrations/20261202000100_listing_text_limits.sql#L1-L8) — L1–8: check constraints on title and description length
+- [supabase/migrations/20261202000200_listing_price_index.sql](../supabase/migrations/20261202000200_listing_price_index.sql#L1-L4) — L1–4: `market_listings_price_idx`
+- [src/lib/db/listings.ts](../src/lib/db/listings.ts#L207-L218) — L207–218: repository rejects over-limit text with a clear VALIDATION message
+- [src/lib/db/listings.int.test.ts](../src/lib/db/listings.int.test.ts#L169-L204) — L169–204: integration tests for repository, database constraint, and exact-limit cases
+- [src/features/marketplace/listingForm.ts](../src/features/marketplace/listingForm.ts#L13-L50) — L13–50: limit constants and form validation messages
+- [src/features/marketplace/components/CreateListingForm.tsx](../src/features/marketplace/components/CreateListingForm.tsx#L99-L112) — L99–112: input `maxLength` from the shared constants
+
+**Summary:** Listing text limits are now enforced in the form, the repository, and the database, and price-range queries can use an index.
+
+---
+
+## 2026-12-03 — Account deletion (ETH-06)
+
+**Prompt:** "build what is next" (next unbuilt Senior Design I Must after the core feature gaps)
+
+**Files changed:**
+- [../supabase/migrations/20261203000100_delete_own_account.sql](../supabase/migrations/20261203000100_delete_own_account.sql#L1-L99) — L1–99: `delete_my_account()` RPC; `clubs.created_by` nullable, `ON DELETE SET NULL`; creator guard still blocks manual changes
+- [../src/lib/db/account.ts](../src/lib/db/account.ts#L1-L77) — L1–77: `deleteCurrentAccount()` collects owned file paths, then calls the RPC
+- [../src/lib/db/account.int.test.ts](../src/lib/db/account.int.test.ts#L1-L127) — L1–127: cascade, co-owned club survives, no re-login, creator guard, anon refused
+- [../src/features/profile/api.ts](../src/features/profile/api.ts#L106-L125) — L106–125: `deleteAccount()` deletes, removes files, signs out locally
+- [../src/features/profile/hooks.ts](../src/features/profile/hooks.ts#L101-L123) — L101–123: `useDeleteAccount()`
+- [../src/features/profile/screens/DeleteAccountSection.tsx](../src/features/profile/screens/DeleteAccountSection.tsx#L1-L123) — L1–123: two-step in-screen confirmation
+- [../src/features/profile/screens/ProfileScreen.tsx](../src/features/profile/screens/ProfileScreen.tsx#L150-L158) — L150–158 and [ProfileScreenSections.tsx](../src/features/profile/screens/ProfileScreenSections.tsx#L43) — `signOutButton` prop renamed `accountActions`
+- [../src/lib/db/clubs.ts](../src/lib/db/clubs.ts#L31), [../src/types/database.ts](../src/types/database.ts), [../src/lib/db/index.ts](../src/lib/db/index.ts) — nullable `createdBy`, RPC type, barrel export
+- Unit tests: [deleteAccount.test.ts](../src/features/profile/deleteAccount.test.ts), [hooks.test.tsx](../src/features/profile/hooks.test.tsx#L133-L160), [DeleteAccountSection.test.tsx](../src/features/profile/screens/DeleteAccountSection.test.tsx); docs: [../knowledge/auth-session-management.md](../knowledge/auth-session-management.md)
+
+**Summary:** Students can permanently delete their account from Profile. One RPC deletes the
+caller's auth user and everything that cascades from it; the app then removes their files
+and clears the local session.
+## 2026-12-03 — Terms and Privacy acceptance at sign-up (ETH-03/04)
+
+**Prompt:** "lets do 1 and 2" (1 = data summary plus Terms/Privacy acceptance at sign-up)
+
+**Files changed:**
+- [../supabase/migrations/20261203000200_record_terms_acceptance.sql](../supabase/migrations/20261203000200_record_terms_acceptance.sql) — `profiles.terms_version`/`terms_accepted_at`; the sign-up trigger records them
+- [../src/features/legal/](../src/features/legal/) — Terms of Use, Privacy Policy, data summary, `LegalDocumentScreen`; routes [../app/terms.tsx](../app/terms.tsx), [../app/privacy.tsx](../app/privacy.tsx)
+- [../src/features/auth/screens/SignupConsent.tsx](../src/features/auth/screens/SignupConsent.tsx) and [SignupScreen.tsx](../src/features/auth/screens/SignupScreen.tsx), [../app/(auth)/signup.tsx](<../app/(auth)/signup.tsx>) — summary, required checkbox, links; sends `terms_version`
+- [../src/types/database.ts](../src/types/database.ts) — new profile columns
+- Tests: [AuthScreens.test.tsx](../src/features/auth/screens/AuthScreens.test.tsx), [LegalDocumentScreen.test.tsx](../src/features/legal/screens/LegalDocumentScreen.test.tsx), [profiles.int.test.ts](../src/lib/db/profiles.int.test.ts), [../e2e/journeys.e2e.ts](../e2e/journeys.e2e.ts) (sign-up ticks the box); docs: [../knowledge/auth-session-management.md](../knowledge/auth-session-management.md)
+
+**Summary:** Sign-up now summarizes the data WUnified stores and requires agreeing to the
+Terms of Use and Privacy Policy; the database records which version was accepted and when.
+## 2026-12-03 — Session tokens in secure storage (SYS-07)
+
+**Prompt:** "lets do 1 and 2" (2 = move the session token from AsyncStorage to expo-secure-store)
+
+**Files changed:**
+- [../src/lib/secureSessionStorage.ts](../src/lib/secureSessionStorage.ts) — chunked SecureStore adapter and one-time move out of AsyncStorage; [sessionStorage.native.ts](../src/lib/sessionStorage.native.ts) / [sessionStorage.ts](../src/lib/sessionStorage.ts) pick it on phones and keep AsyncStorage on web and in Node
+- [../src/lib/supabase.ts](../src/lib/supabase.ts) — Supabase client uses the platform's `sessionStorage`
+- [../package.json](../package.json), [../package-lock.json](../package-lock.json), [../app.json](../app.json) — adds `expo-secure-store` (~58.0.3, official Expo package) and its config plugin
+- [../src/lib/sessionStorage.test.ts](../src/lib/sessionStorage.test.ts) — chunking, shrink, sign-out, interrupted write, migration, platform choice; docs: [../knowledge/auth-session-management.md](../knowledge/auth-session-management.md)
+
+**Summary:** On phones the login session now lives in the Keychain/Keystore instead of a
+plain-text file; existing sessions move over on first launch without signing anyone out.
+
+## 2026-12-02 — Delete your own posts and comments (FUNC-15)
+
+**Prompt:** "We need to start working on getting this app finished… we have to turn it in tomorrow at midnight." Chose the core feature gaps; this slice lets authors delete their own Community Board posts and comments.
+
+**Files changed:**
+- [src/lib/db/board_posts.ts](../src/lib/db/board_posts.ts#L415-L459) — L415–459: `deletePost`, `deleteComment`, and an owner-scoped delete helper; `NOT_FOUND` error code
+- [src/lib/db/board_posts.int.test.ts](../src/lib/db/board_posts.int.test.ts#L108-L160) — L108–160: integration tests for own delete, cascade, other users denied, signed-out
+- [src/features/home/api.ts](../src/features/home/api.ts#L74-L99) — L74–99: delete functions with best-effort photo cleanup
+- [src/features/home/hooks.ts](../src/features/home/hooks.ts#L196-L203) — L196–203: `useDeleteCommunityPost`, `useDeleteCommunityComment`
+- [src/features/home/components/CommunityBoardPostCard.tsx](../src/features/home/components/CommunityBoardPostCard.tsx#L66-L96) — L66–96: confirm-then-delete for the author's post and comments
+- [src/features/home/screens/HomeScreen.tsx](../src/features/home/screens/HomeScreen.tsx#L36-L40) — L36–40: passes the signed-in user and hides deleted posts
+
+**Summary:** Authors can now delete what they posted, using RLS delete policies that already existed but had no code path. Covered by API, component, screen, and integration tests.
+## 2026-12-02 — Edit and delete your own events (FUNC-02)
+
+**Prompt:** "Continue with what I should work on next." Next core gap after FUNC-14 and FUNC-15: organizers editing and deleting the events they created.
+
+**Files changed:**
+- [src/lib/db/events.ts](../src/lib/db/events.ts#L160-L219) — L160–219: `updateEvent`, `deleteEvent` (owner-scoped, `NOT_FOUND`); `createdBy` added to `EventDto`
+- [src/lib/db/events.int.test.ts](../src/lib/db/events.int.test.ts#L68-L126) — L68–126: integration tests for edit, delete with RSVP cascade, other users denied, signed-out
+- [src/features/community/events.api.ts](../src/features/community/events.api.ts#L49-L69) — L49–69: `updateCommunityEvent`, `deleteCommunityEvent`
+- [src/features/community/eventForm.ts](../src/features/community/eventForm.ts#L96-L123) — L96–123: `toEventFormValues` prefills the form in local time
+- [src/features/community/eventEdits.hooks.ts](../src/features/community/eventEdits.hooks.ts#L1-L93) — L1–93: `useOrganizerEventActions`
+- [src/features/community/components/CommunityEventCard.tsx](../src/features/community/components/CommunityEventCard.tsx#L45-L68) — L45–68: Edit/Delete for the organizer
+- [src/features/community/components/CreateCommunityEventForm.tsx](../src/features/community/components/CreateCommunityEventForm.tsx#L11-L29) — L11–29: `mode="edit"` with initial values
+- [src/features/community/screens/CommunityScreen.tsx](../src/features/community/screens/CommunityScreen.tsx#L285-L305) — L285–305: edit modal and delete confirmation
+
+**Summary:** Organizers can now fix or cancel their events, using RLS policies that already existed. Covered by form, API, screen, and integration tests.
+## 2026-12-03 — Marketplace price range filter (FUNC-06)
+
+**Prompt:** "Continue." Last of the agreed core gaps: Senior Design I's FUNC-06 requires filtering listings by price range as well as keyword and category.
+
+**Files changed:**
+- [src/features/marketplace/priceFilter.ts](../src/features/marketplace/priceFilter.ts#L1-L45) — L1–45: parse, match, and label a price range (pure)
+- [src/features/marketplace/priceFilter.test.ts](../src/features/marketplace/priceFilter.test.ts#L1-L62) — L1–62: unit tests for parsing, bounds, and labels
+- [src/features/marketplace/components/PriceRangeFilter.tsx](../src/features/marketplace/components/PriceRangeFilter.tsx#L1-L90) — L1–90: min/max inputs with Apply and Clear
+- [src/features/marketplace/screens/MarketplaceScreen.tsx](../src/features/marketplace/screens/MarketplaceScreen.tsx#L101-L105) — L101–105: price applied with the category filter; L244–256 active-range chip; L363–369 filter in the sort sheet
+- [src/features/marketplace/screens/MarketplaceScreen.test.tsx](../src/features/marketplace/screens/MarketplaceScreen.test.tsx) — filter, clear, and invalid-range screen tests
+
+**Summary:** Buyers can narrow the marketplace to a price range, with a visible chip to clear it. Checked on the web build against seeded data.
 
 ---
 

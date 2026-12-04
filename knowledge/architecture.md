@@ -80,7 +80,11 @@ screens have no real content yet.
   so they stay aligned. Direct and marketplace chats show neither.
 - `src/features/home/` provides the Home tab Community Board feed and its API, hooks,
   and types. The screen supports paginated posts, comments, and post/comment creation
-  through the feature boundary; board posts currently contain text only. Home's
+  through the feature boundary; board posts currently contain text only. Authors can delete
+  their own posts and comments (`BoardPostsRepository.deletePost` / `deleteComment`, owner-scoped
+  on top of the RLS delete policies, `NOT_FOUND` when nothing owned matches). Comments cascade with
+  their post, and the feature API removes a deleted post's photos best-effort. The UI hides deleted
+  items locally instead of refetching, so the feed keeps its paging and an open thread doesn't flash. Home's
   notification, event, and organization-activity previews use isolated presentation
   fixtures in `homeDashboardMockData.ts` until feature APIs are available. Keep these
   samples separate from `api.ts` and hooks, and replace them with typed API-backed
@@ -95,7 +99,11 @@ screens have no real content yet.
 - `src/features/marketplace/` reads active listings and creates listings through the
   `src/lib/db/listings.ts` repository. The UI uses the database-supported categories
   (`general`, `textbooks`, `housing`, `services`, `tickets`); conditions are optional
-  free text. Listing images are narrowed from the repository's JSON array before display.
+  free text. Titles are capped at 100 characters and descriptions at 2,000, checked in three
+  places so each layer fails clearly: the form (`LISTING_TITLE_MAX` / `LISTING_DESCRIPTION_MAX`
+  in `listingForm.ts`), `ListingsRepository.create`, and check constraints on `market_listings`
+  (migration `20261202000100`). `market_listings_price_idx` (`20261202000200`) backs price-range
+  filtering. Listing images are narrowed from the repository's JSON array before display.
   The Marketplace screen supports pull-to-refresh (`refresh()` in `useMarketplaceListings`):
   it keeps the current listings visible and reports a failure as a banner instead of
   replacing the feed with the full-screen error state used by the initial load.
