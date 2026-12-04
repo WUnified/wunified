@@ -24,12 +24,15 @@ import { useCreateMarketplaceChat } from '../../chat';
 import { CreateListingForm } from '../components/CreateListingForm';
 import { ListingPhotoGallery } from '../components/ListingPhotoGallery';
 import { MarketplaceListingCard } from '../components/MarketplaceListingCard';
+import { PriceRangeFilter } from '../components/PriceRangeFilter';
 import { useCreateMarketplaceListing, useMarketplaceListings } from '../hooks';
 import {
   getMarketplaceCategoryLabel,
   getListingImageUrls,
   toMarketplaceCardListing,
 } from '../presentation';
+import { NO_PRICE_RANGE, formatPriceRange, hasPriceRange, isInPriceRange } from '../priceFilter';
+import type { PriceRange } from '../priceFilter';
 import { rankRecommended } from '../ranking';
 import { queryTerms, rankSearchResults, searchListings } from '../search';
 import { MARKETPLACE_CATEGORIES } from '../types';
@@ -60,6 +63,7 @@ export function MarketplaceScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('All');
   const [sortMode, setSortMode] = useState<SortMode>('Recommended');
+  const [priceRange, setPriceRange] = useState<PriceRange>(NO_PRICE_RANGE);
   const [isSortOpen, setIsSortOpen] = useState(false);
   const [isCreateListingOpen, setIsCreateListingOpen] = useState(false);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
@@ -94,7 +98,11 @@ export function MarketplaceScreen() {
   const now = new Date();
   const isSearching = queryTerms(searchQuery).length > 0;
   const searchResults = searchListings(
-    listings.filter((listing) => activeCategory === 'All' || listing.category === activeCategory),
+    listings.filter(
+      (listing) =>
+        (activeCategory === 'All' || listing.category === activeCategory) &&
+        isInPriceRange(listing.price, priceRange),
+    ),
     searchQuery,
   );
   const matchingListings = searchResults.map((result) => result.listing);
@@ -233,6 +241,19 @@ export function MarketplaceScreen() {
           </ScrollView>
         </View>
 
+        {hasPriceRange(priceRange) ? (
+          <Pressable
+            accessibilityLabel={`Clear price filter, ${formatPriceRange(priceRange)}`}
+            accessibilityRole="button"
+            onPress={() => setPriceRange(NO_PRICE_RANGE)}
+            style={[styles.categoryChip, styles.categoryChipActive, styles.priceChip]}
+          >
+            <Text style={[styles.categoryLabel, styles.categoryLabelActive]}>
+              {formatPriceRange(priceRange)} ✕
+            </Text>
+          </Pressable>
+        ) : null}
+
         {loading ? (
           <View style={styles.statusState}>
             <ActivityIndicator color={Colors.primary} />
@@ -315,7 +336,7 @@ export function MarketplaceScreen() {
       >
         <Pressable onPress={() => setIsSortOpen(false)} style={styles.modalBackdrop}>
           <Pressable onPress={(event) => event.stopPropagation()} style={styles.sortSheet}>
-            <Text style={styles.sheetTitle}>Sort listings</Text>
+            <Text style={styles.sheetTitle}>Sort and filter</Text>
             {SORT_MODES.map((mode) => {
               const isSelected = sortMode === mode;
 
@@ -339,6 +360,13 @@ export function MarketplaceScreen() {
                 </Pressable>
               );
             })}
+            <PriceRangeFilter
+              onApply={(range) => {
+                setPriceRange(range);
+                setIsSortOpen(false);
+              }}
+              range={priceRange}
+            />
           </Pressable>
         </Pressable>
       </Modal>
@@ -484,6 +512,12 @@ const styles = StyleSheet.create({
     height: 36,
     justifyContent: 'center',
     paddingHorizontal: 16,
+  },
+  // Sits just under the category row, which already ends with a 22px bottom margin.
+  priceChip: {
+    alignSelf: 'flex-start',
+    marginBottom: 18,
+    marginTop: -10,
   },
   categoryChipActive: {
     backgroundColor: Colors.primary,
